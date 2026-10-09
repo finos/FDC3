@@ -45,7 +45,7 @@
     "version-check": "node scripts/version-check.js",
     "test:cve": "node --test \"scripts/cve/*.test.mjs\"",
     "dev": "concurrently \"cd toolbox/fdc3-example-apps && npm run dev\"  \"cd toolbox/fdc3-conformance && npm run dev\" \"cd toolbox/fdc3-workbench && npm run dev\" \"cd toolbox/fdc3-for-web/reference-ui && npm run dev\" \"cd toolbox/fdc3-for-web/demo && npm run dev\"",
-    "prepare": "husky"
+    "prepare": "husky && skills-npm"
   },
   "prettier": {
     "semi": true,
@@ -70,6 +70,7 @@
     "pixelmatch": "^6.0.0",
     "prettier": "3.9.10",
     "rimraf": "^6.0.1",
+    "skills-npm": "^4.0.0",
     "syncpack": "^15.3.2",
     "tsx": "^4.23.13",
     "typescript": "^5.6.3",
