@@ -1,8 +1,6 @@
 {
-  "name": "@finos/fdc3-conformance",
-  "version": "3.0.0-alpha.5",
-  "description": "Static FDC3 conformance test site, local App Directory records, and a server to run them",
-  "author": "Fintech Open Source Foundation (FINOS)",
+  "name": "fdc3-conformance",
+  "version": "3.0.0-beta.1",
   "type": "module",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -32,20 +30,24 @@
     "dev": "npm run clean && npm run build && npm run serve",
     "clean": "rimraf dist"
   },
-  "devDependencies": {
-    "@finos/fdc3": "3.0.0-alpha.5",
-    "@rollup/plugin-inject": "^5.0.5",
-    "@types/chai": "^5.2.3",
-    "@types/mocha": "^10.0.10",
+  "dependencies": {
+    "@finos/fdc3": "3.0.0-beta.1",
     "buffer": "^6.0.3",
     "chai": "^6.2.2",
     "events": "^3.3.0",
-    "mocha": "^11.8.0",
+    "mocha": "^12.0.3",
     "path-browserify": "^1.0.1",
     "process": "^0.11.10",
     "shx": "^0.4.0",
     "source-map-support": "^0.5.21",
     "stream-browserify": "^3.0.0",
+    "util": "^0.12.5"
+  },
+  "devDependencies": {
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "http-server": "^14.1.1",
+    "shx": "^0.4.0",
     "typescript": "^7.0.2",
     "util": "^0.12.5",
     "vite": "^8.2.2",

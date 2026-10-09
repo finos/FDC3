@@ -108,7 +108,7 @@ Because `payload.metadata` mirrors an optional public API argument, it follows t
 
 ### Timeouts for Message Exchanges
 
-As the DACP is used to communicate with a different browsing context, timeouts are applied to message exchanges allowing them to fail and for the Desktop Agent Proxy to return an error to the caller. A default timeout of 10 seconds is applied to all message exchanges, with the exception of those that may involve the launch of an application (`open()`, `raiseIntent()` and `raiseIntentForContext()`). Implementations of the FDC3 Desktop Agent API are required to allow a minimum timeout of 15 seconds for an application to initialize FDC3 and add any necessary context or intent listeners when context or an intent is to be delivered on launch (see [Desktop Agent API Compliance](../spec#desktop-agent-api-standard-compliance) for further details). However, no upper bound for the timeout is currently specified. Message exchanges that involve the launch of an application use a default timeout of 100 seconds.
+As the DACP is used to communicate with a different browsing context, timeouts are applied to message exchanges allowing them to fail and for the Desktop Agent Proxy to return an error to the caller. A default timeout of 10 seconds is applied to all message exchanges, with the exception of those that may involve the launch of an application (`open()`, `raiseIntent()` and `raiseIntentForContext()`). Implementations of the FDC3 Desktop Agent API are required to allow a minimum timeout of 15 seconds for an application to initialize FDC3 and add any necessary context or intent listeners (see [Desktop Agent API Compliance](../spec#desktop-agent-api-standard-compliance) for further details). For `open()`, initialization is required regardless of whether context was supplied. However, no upper bound for the timeout is currently specified. Message exchanges that involve the launch of an application use a default timeout of 100 seconds.
 
 Desktop Agents may specify custom values for both the default message exchange timeout and the timeout used for exchanges that may involve the launch of an application. Custom values are passed to the Desktop Agent proxy by setting the optional `payload.messageExchangeTimeout` and `payload.appLaunchTimeout` fields in the `WCP3Handshake` Response sent by the Desktop Agent to an application connecting to it. `payload.messageExchangeTimeout` MUST be set to a value greater than or equal to 100 ms, and `payload.appLaunchTimeout`  MUST be set to a value greater than or equal to 15,000 ms.
 
@@ -130,7 +130,7 @@ export const DEFAULT_APP_LAUNCH_TIMEOUT_MS = 100000;
 
 :::info
 
-The message exchange timeouts are used to detect a lack of response from the Desktop Agent, which will be reported via the `ApiTimeout` error message. When context is passed to `fdc3.open`, `OpenError.ApiTimeout` is also used if the launched application does not initialize FDC3 within the Desktop Agent's timeout. However, there are also defined error messages for apps that initialize FDC3 but fail to add an expected context listener (`OpenError.AppTimeout`) or intent listener (`ResolveError.IntentDeliveryFailed`) after launch. To return these errors, the Desktop Agent should set a longer timeout via the `payload.appLaunchTimeout` field in its `WCP3Handshake` message than it uses internally to detect such failures. Doing so will ensure that timeouts can be separately attributed to the App or to the Desktop Agent.
+The message exchange timeouts are used to detect a lack of response from the Desktop Agent, which will be reported via the `ApiTimeout` error message. `OpenError.ApiTimeout` is also returned when an application launched by `fdc3.open` does not initialize FDC3, regardless of whether context was supplied; this means opening a non-FDC3 application results in `OpenError.ApiTimeout`. `OpenError.AppTimeout` is distinct: it is returned when the application initializes FDC3 but fails to add the context listener required to receive supplied context. `ResolveError.IntentDeliveryFailed` similarly reports a launched app failing to add an expected intent listener. To return these errors, the Desktop Agent should set a longer timeout via the `payload.appLaunchTimeout` field in its `WCP3Handshake` message than it uses internally to detect such failures. Doing so will ensure that timeouts can be separately attributed to the App or to the Desktop Agent.
 
 :::
 
@@ -146,6 +146,8 @@ Request and response used to implement the [`DesktopAgent.addContextListener()`]
 
 - [`addContextListenerRequest`](pathname:///schemas/next/api/addContextListenerRequest.schema.json)
 - [`addContextListenerResponse`](pathname:///schemas/next/api/addContextListenerResponse.schema.json)
+
+The `addContextListenerRequest` payload's `contextType` and `contextTypes` fields are mutually exclusive (exactly one MUST be present). The single-context-type overloads of `addContextListener()` (where `contextType` is a `string` or `null`) MUST set the `contextType` field, while the array-of-types overload (where `contextTypes` is a `string[]`) MUST set the `contextTypes` field, sending a single registration request rather than one request per type. The Desktop Agent MUST deliver a `broadcastEvent` to the listener for any context whose type matches one of the registered types.
 
 Event message used to deliver context objects that have been broadcast to listeners:
 
@@ -383,9 +385,9 @@ Request and response used to implement the [`open()`](../ref/DesktopAgent#open) 
 - [`openRequest`](pathname:///schemas/next/api/openRequest.schema.json)
 - [`openResponse`](pathname:///schemas/next/api/openResponse.schema.json)
 
-When an `openRequest` does not include context, the Desktop Agent MAY send a successful `openResponse` as soon as the application launches. The response does not confirm that the opened application has initialized FDC3. To wait for FDC3 initialization—for example, before expecting the opened application to work with channels—the caller can include an [`fdc3.nothing`](../../context/ref/Nothing) context in the request.
+The Desktop Agent MUST wait for the opened application to initialize FDC3 before sending a successful `openResponse`, regardless of whether the `openRequest` contains context. If the application does not initialize FDC3 within the timeout, including when the target is a non-FDC3 application, the Desktop Agent MUST send an `openResponse` with the `ApiTimeout` error from the [`OpenError`](../ref/Errors#openerror) enumeration.
 
-Where a context object is passed (e.g. `fdc3.open(app, context)`), the Desktop Agent MUST wait for the application to initialize FDC3. If it does not initialize within the timeout, the Desktop Agent MUST send an `openResponse` with the `ApiTimeout` error from the [`OpenError`](../ref/Errors#openerror) enumeration. After the application initializes and adds a matching context listener, the `broadcastEvent` message described above in [`addContextListener`](#addcontextlistener) should be used to deliver the context:
+Where a context object is passed (e.g. `fdc3.open(app, context)`), the `broadcastEvent` message described above in [`addContextListener`](#addcontextlistener) should be used to deliver it after the context listener has been added:
 
 ```mermaid
 sequenceDiagram
@@ -400,11 +402,11 @@ sequenceDiagram
     DesktopAgent ->> AppA: openResponse<br/>(with AppIdentifier)
 ```
 
-However, if the opened app initializes FDC3 but doesn't add a matching context listener within a timeout (defined by the Desktop Agent), then the `openResponse` should be sent with the `AppTimeout` error from the [`OpenError`](../ref/Errors#openerror) enumeration.
+If the opened app initializes FDC3 but doesn't add a matching context listener within a timeout (defined by the Desktop Agent), then the `openResponse` should be sent with the `AppTimeout` error from the [`OpenError`](../ref/Errors#openerror) enumeration.
 
 :::tip
 
-When context is passed, Desktop Agents MUST allow at least 15 seconds for an app to initialize FDC3 and add a context listener before timing out (see [Desktop Agent API Standard Compliance](https://fdc3.finos.org/docs/next/api/spec#desktop-agent-api-standard-compliance) for more detail) and applications SHOULD initialize FDC3 and add their listeners as soon as possible to keep the delay short (see the [addContextListener reference doc](https://fdc3.finos.org/docs/next/api/ref/DesktopAgent#addcontextlistener)).
+Desktop Agents MUST allow at least 15 seconds for an app to initialize FDC3 and, when context was supplied, add a matching context listener before timing out (see [Desktop Agent API Standard Compliance](https://fdc3.finos.org/docs/next/api/spec#desktop-agent-api-standard-compliance) for more detail). Applications SHOULD initialize FDC3 and add required listeners as soon as possible to keep the delay short (see the [addContextListener reference doc](https://fdc3.finos.org/docs/next/api/ref/DesktopAgent#addcontextlistener)).
 
 :::
 
@@ -541,18 +543,14 @@ The [`PrivateChannel`](../ref/PrivateChannel) interface extends [`Channel`](../r
 
 Request and response used to implement the [`PrivateChannel.addEventListener`](../ref/PrivateChannel#addeventlistener) API call:
 
-- [`privateChanneladdEventListenerRequest`](pathname:///schemas/next/api/privateChanneladdEventListenerRequest.schema.json)
-- [`privateChanneladdEventListenerResponse`](pathname:///schemas/next/api/privateChanneladdEventListenerResponse.schema.json)
+- [`privateChannelAddEventListenerRequest`](pathname:///schemas/next/api/privateChannelAddEventListenerRequest.schema.json)
+- [`privateChannelAddEventListenerResponse`](pathname:///schemas/next/api/privateChannelAddEventListenerResponse.schema.json)
 
 Event messages used to deliver events that have occurred:
 
 - [`privateChannelOnAddContextListenerEvent`](pathname:///schemas/next/api/privateChannelOnAddContextListenerEvent.schema.json)
 - [`privateChannelOnDisconnectEvent`](pathname:///schemas/next/api/privateChannelOnDisconnectEvent.schema.json)
 - [`privateChannelOnUnsubscribeEvent`](pathname:///schemas/next/api/privateChannelOnUnsubscribeEvent.schema.json)
-
-:::tip
-
-:::
 
 Message exchange for removing the event listener [`Listener.unsubscribe`](../ref/Types#listener):
 
@@ -566,12 +564,14 @@ Request and response used to implement the [`PrivateChannel.disconnect()`](../re
 - [`privateChannelDisconnectRequest`](pathname:///schemas/next/api/privateChannelDisconnectRequest.schema.json)
 - [`privateChannelDisconnectResponse`](pathname:///schemas/next/api/privateChannelDisconnectResponse.schema.json)
 
+Before completing the exchange, the Desktop Agent MUST call `Listener.unsubscribe()` for each context listener the disconnecting party had registered on the channel, emitting the corresponding [`privateChannelOnUnsubscribeEvent`](pathname:///schemas/next/api/privateChannelOnUnsubscribeEvent.schema.json) message(s) to the remote party for each. Only once all such unsubscribe events have been sent MUST the Desktop Agent emit the [`privateChannelOnDisconnectEvent`](pathname:///schemas/next/api/privateChannelOnDisconnectEvent.schema.json) message, so that the remote party's `unsubscribe` handlers always run before its `disconnect` handler for the same channel.
+
 ### Checking apps are alive
 
 Depending on the connection over which the Desktop Agent and app are connected, it may be necessary for the Desktop Agent to check whether the application is still alive. This can be done, either periodically or on demand (for example to validate options that will be provided in an [`AppIntent`](../ref/Types#appintent) as part of a `findIntentResponse` or `raiseIntentResponse` and displayed in an intent resolver interface), using the following message exchange:
 
 - [`heartbeatEvent`](pathname:///schemas/next/api/heartbeatEvent.schema.json)
-- [`heartbeatAcknowledgment`](pathname:///schemas/next/api/heartbeatAcknowledgment.schema.json)
+- [`heartbeatAcknowledgementRequest`](pathname:///schemas/next/api/heartbeatAcknowledgementRequest.schema.json)
 
 As a Desktop Agent initiated exchange, it is initiated with an `AgentEvent` message and completed via an `AppRequest` message as an acknowledgement.
 
@@ -585,7 +585,7 @@ Additional procedures are defined in the [Browser Resident Desktop Agents specif
 
 Desktop Agent implementations, such as those based on the [Browser Resident Desktop Agents specification](./browserResidentDesktopAgents) and [Web Connection Protocol](./webConnectionProtocol), may either provide their own user interfaces (or other appropriate mechanisms) for the selection of User Channels or Intent Resolution, or they may work with implementations injected into the application (for example, as described in the [Web Connection Protocol](./webConnectionProtocol#providing-channel-selector-and-intent-resolver-uis) and implemented in [`getAgent()`](../ref/GetAgent)).
 
-Where injected user interfaces are used, standardized messaging is needed to communicate with those interfaces. This is provided in the DACP via the following 'iframe' messages, which are governed by the [`Fdc3UserInterfaceMessage`](pathname:///schemas/next/api/fdc3UserInterface.schema.json) schema. The following messages are provided:
+Where injected user interfaces are used, standardized messaging is needed to communicate with those interfaces. This is provided in the DACP via the following 'iframe' messages, which are governed by the [`Fdc3UserInterfaceMessage`](pathname:///schemas/next/api/fdc3UserInterfaceMessage.schema.json) schema. The following messages are provided:
 
 - [`Fdc3UserInterfaceHello`](pathname:///schemas/next/api/fdc3UserInterfaceHello.schema.json): Sent by the iframe to its `window.parent` frame to initiate communication and to provide initial CSS to apply to the frame. This message should have a `MessagePort` appended over which further communication will be conducted.
 - [`Fdc3UserInterfaceHandshake`](pathname:///schemas/next/api/fdc3UserInterfaceHandshake.schema.json):  Response to the `Fdc3UserInterfaceHello` message sent by the application frame, which should be sent over the `MessagePort`. Includes details of the FDC3 version that the application is using.

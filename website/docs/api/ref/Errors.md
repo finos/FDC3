@@ -59,11 +59,15 @@ var AgentError = struct {
   // Returned if the failover function is not a function, or it did not
   // resolve to one of the allowed types.
   InvalidFailover string
+  // Returned if an API call rejects after a timeout. Used where an API call
+  // is not aligned to another error enumeration.
+  ApiTimeout string
 }{
 	AgentNotFound:    "AgentNotFound",
 	AccessDenied:     "AccessDenied",
 	ErrorOnConnect:   "ErrorOnConnect",
 	InvalidFailover:  "InvalidFailover",
+	ApiTimeout:       "ApiTimeout",
 }
 ```
 
@@ -72,7 +76,7 @@ var AgentError = struct {
 
 ## `ChannelError`
 
-Contains constants representing the errors that can be encountered when calling channels using the [`joinUserChannel`](DesktopAgent#joinuserchannel) or [`getOrCreateChannel`](DesktopAgent#getorcreatechannel) methods, or the [`getCurrentContext`](Channel#getcurrentcontext), [`broadcast`](Channel#broadcast) or [`addContextListener`](Channel#addcontextlistener) methods on the `Channel` object.
+Contains constants representing the errors that can be encountered when calling channels using the [`joinUserChannel`](DesktopAgent#joinuserchannel) or [`getOrCreateChannel`](DesktopAgent#getorcreatechannel) methods, the [`addContextListener`](DesktopAgent#addcontextlistener) method on the `DesktopAgent` object, or the [`getCurrentContext`](Channel#getcurrentcontext), [`broadcast`](Channel#broadcast) or [`addContextListener`](Channel#addcontextlistener) methods on the `Channel` object.
 
 <Tabs groupId="lang">
 <TabItem value="ts" label="TypeScript/JavaScript">
@@ -144,6 +148,11 @@ public static class ChannelError
     public static readonly string MalformedContext = nameof(MalformedContext);
 
     /// <summary>
+    /// Returned if a timeout occurs before any Channel related API call is resolved.
+    /// </summary>
+    public static readonly string ApiTimeout = nameof(ApiTimeout);
+
+    /// <summary>
     /// Returned if invalid arguments are passed to the api call.
     /// </summary>
     public static readonly string InvalidArguments = nameof(InvalidArguments);
@@ -169,11 +178,17 @@ var ChannelError = struct {
 	// context argument. Contexts should be Objects with at least a `type` field
 	// that has a `string` value.
 	MalformedContext string
+	// Returned if a timeout occurs before any Channel related API call is resolved.
+	ApiTimeout string
+	// Returned if invalid arguments are passed to the API call.
+	InvalidArguments string
 }{
 	NoChannelFound: "NoChannelFound",
 	AccessDenied:   "AccessDenied",
 	CreationFailed: "CreationFailed",
 	MalformedContext: "MalformedContext",
+	ApiTimeout: "ApiTimeout",
+	InvalidArguments: "InvalidArguments",
 }
 ```
 
@@ -185,6 +200,7 @@ var ChannelError = struct {
 - [`DesktopAgent.createPrivateChannel`](DesktopAgent#createprivatechannel)
 - [`DesktopAgent.joinUserChannel`](DesktopAgent#joinuserchannel)
 - [`DesktopAgent.getOrCreateChannel`](DesktopAgent#getorcreatechannel)
+- [`DesktopAgent.addContextListener`](DesktopAgent#addcontextlistener)
 - [`Channel.broadcast`](Channel#broadcast)
 - [`Channel.addContextListener`](Channel#addcontextlistener)
 - [`Channel.getCurrentContext`](Channel#getcurrentcontext)
@@ -205,6 +221,25 @@ enum CloseError {
    *  reason other than the app being closed.
    */
   ApiTimeout = "ApiTimeout",
+}
+```
+
+</TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+public static class CloseError
+{
+    /// <summary>
+    /// Returned if the Desktop Agent cannot close the app's window or frame.
+    /// </summary>
+    public static readonly string ErrorOnClose = nameof(ErrorOnClose);
+
+    /// <summary>
+    /// Returned if a timeout occurs before a call to Close is resolved for any
+    /// reason other than the app being closed.
+    /// </summary>
+    public static readonly string ApiTimeout = nameof(ApiTimeout);
 }
 ```
 
@@ -264,8 +299,9 @@ enum OpenError {
    * */
   DesktopAgentNotFound = "DesktopAgentNotFound",
 
-  /** Returned if context is passed to `fdc3.open` and the specified application
-   *  launches but fails to initialize FDC3 in time.
+  /** Returned if the specified application launches but fails to initialize
+   *  FDC3 in time, regardless of whether context was passed to `fdc3.open`.
+   *  Opening a non-FDC3 application will result in this error.
    */
   ApiTimeout = 'ApiTimeout',
 
@@ -312,6 +348,18 @@ public static class OpenError
     public static readonly string MalformedContext = nameof(MalformedContext);
 
     /// <summary>
+    /// Experimental: Returned if the specified Desktop Agent is not found, via a connected Desktop Agent Bridge.
+    /// </summary>
+    public static readonly string DesktopAgentNotFound = nameof(DesktopAgentNotFound);
+
+    /// <summary>
+    /// Returned if the specified application launches but fails to initialize
+    /// FDC3 in time, regardless of whether context was passed to `Open`.
+    /// Opening a non-FDC3 application will result in this error.
+    /// </summary>
+    public static readonly string ApiTimeout = nameof(ApiTimeout);
+
+    /// <summary>
     /// Returned if invalid arguments are passed to the api call.
     /// </summary>
     public static readonly string InvalidArguments = nameof(InvalidArguments);
@@ -338,7 +386,13 @@ var OpenError = struct {
 	// that has a `string` value.
 	MalformedContext string
 	// Experimental: Returned if the specified Desktop Agent is not found, via a connected Desktop Agent Bridge.
-	DesktopAgentNotFound string,
+	DesktopAgentNotFound string
+	// Returned if the specified application launches but fails to initialize FDC3
+	// in time, regardless of whether context was passed to `fdc3.open`. Opening a
+	// non-FDC3 application will result in this error.
+	ApiTimeout string
+	// Returned if invalid arguments are passed to the API call.
+	InvalidArguments string
 }{
 	AppNotFound:         "AppNotFound",
 	ErrorOnLaunch:       "ErrorOnLaunch",
@@ -346,13 +400,15 @@ var OpenError = struct {
 	ResolverUnavailable: "ResolverUnavailable",
 	MalformedContext:    "MalformedContext",
 	DesktopAgentNotFound: "DesktopAgentNotFound",
+	ApiTimeout:           "ApiTimeout",
+	InvalidArguments:     "InvalidArguments",
 }
 ```
 
 </TabItem>
 </Tabs>
 
-When context is passed to `fdc3.open`, `OpenError.ApiTimeout` indicates that the application launched but did not initialize FDC3 within the timeout defined by the Desktop Agent. `OpenError.AppTimeout` indicates that the application initialized FDC3 but did not add the context listener required to receive that context. Neither error applies to waiting for initialization or a listener when no context was passed.
+`OpenError.ApiTimeout` and `OpenError.AppTimeout` represent distinct failure stages. `ApiTimeout` means that the launched application did not initialize FDC3 before the timeout and applies whether or not the caller supplied context. A non-FDC3 application therefore always causes the `fdc3.open` call to reject with `ApiTimeout`. `AppTimeout` means that the application initialized FDC3, but context was supplied and the application did not add a matching context listener in time.
 
 **See also:**
 
@@ -486,6 +542,18 @@ public static class ResolveError
     public static readonly string MalformedContext = nameof(MalformedContext);
 
     /// <summary>
+    /// Experimental: Returned if the specified Desktop Agent is not found, via a connected Desktop Agent Bridge.
+    /// </summary>
+    public static readonly string DesktopAgentNotFound = nameof(DesktopAgentNotFound);
+
+    /// <summary>
+    /// Returned if a timeout occurs before the API call is resolved for any reason other than the
+    /// resolver timing out (use ResolverTimeout) or an app launched by a RaiseIntent function doesn't
+    /// add its intent listener in time (use IntentDeliveryFailed).
+    /// </summary>
+    public static readonly string ApiTimeout = nameof(ApiTimeout);
+
+    /// <summary>
     /// Returned if invalid arguments are passed to the api call.
     /// </summary>
     public static readonly string InvalidArguments = nameof(InvalidArguments);
@@ -520,6 +588,14 @@ var ResolveError = struct {
 	// invalid context argument. Contexts should be Objects with at least a `Type`
 	// field that has a `string` value.
 	MalformedContext string
+	// Experimental: Returned if the specified Desktop Agent is not found, via a connected Desktop Agent Bridge.
+	DesktopAgentNotFound string
+	// Returned if a timeout occurs before the API call is resolved for any reason other than the
+	// resolver timing out (use ResolverTimeout) or an app launched by a RaiseIntent function doesn't
+	// add its intent listener in time (use IntentDeliveryFailed).
+	ApiTimeout string
+	// Returned if invalid arguments are passed to the API call.
+	InvalidArguments string
 }{
 	NoAppsFound:               "NoAppsFound",
 	ResolverUnavailable:       "ResolverUnavailable",
@@ -529,6 +605,9 @@ var ResolveError = struct {
 	TargetInstanceUnavailable: "TargetInstanceUnavailable",
 	IntentDeliveryFailed:      "IntentDeliveryFailed",
 	MalformedContext:          "MalformedContext",
+	DesktopAgentNotFound:      "DesktopAgentNotFound",
+	ApiTimeout:                "ApiTimeout",
+	InvalidArguments:          "InvalidArguments",
 }
 ```
 
@@ -584,6 +663,11 @@ public static class ResultError
     /// throws an error.
     /// </summary>
     public static readonly string IntentHandlerRejected = nameof(IntentHandlerRejected);
+
+    /// <summary>
+    /// Returned if a timeout occurs before the GetResult() API call is resolved.
+    /// </summary>
+    public static readonly string ApiTimeout = nameof(ApiTimeout);
 }
 ```
 
@@ -598,9 +682,12 @@ var ResultError = struct {
 	// NoResultReturned Returned if the `IntentHandler` exited without returning a Promise or that
 	// Promise was not resolved with a Context or Channel object.
 	NoResultReturned string
+	// ApiTimeout Returned if a timeout occurs before the getResult() API call is resolved.
+	ApiTimeout string
 }{
 	IntentHandlerRejected: "IntentHandlerRejected",
 	NoResultReturned:      "NoResultReturned",
+	ApiTimeout:            "ApiTimeout",
 }
 ```
 
@@ -672,7 +759,7 @@ var BridgingError = struct {
 	// for that message sufficiently that it could not be processed.
 	MalformedMessage string
 }{
-	ResponseTimedOut: "ResponseTimedOut",
+	ResponseTimedOut: "ResponseToBridgeTimedOut",
 	AgentDisconnected:      "AgentDisconnected",
 	NotConnectedToBridge: "NotConnectedToBridge",
 	MalformedMessage: "MalformedMessage",
