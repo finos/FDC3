@@ -36,6 +36,10 @@ export const getLogMessage = (name: logMessagesName, type: logMessagesType, valu
       success: `Broadcast context to channel [${value}]: `,
       error: `Failed to broadcast context to channel [${value}]:`,
     },
+    clearContext: {
+      success: `Cleared context [${value}]`,
+      error: `Failed to clear context [${value}]`,
+    },
     raiseIntent: {
       success: `Raised intent [${value}]`,
       error: `Failed to raise intent [${value}]`,

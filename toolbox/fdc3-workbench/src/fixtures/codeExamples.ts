@@ -3,6 +3,13 @@
  * Copyright FINOS FDC3 contributors - see NOTICE file
  */
 export const codeExamples = {
+  clearContext: (contextType: string | undefined, isUserChannel: boolean) => {
+    const argument = contextType === undefined ? '' : JSON.stringify(contextType);
+    return isUserChannel
+      ? `const channel = await fdc3.getCurrentChannel();\nif (channel) {\n  await channel.clearContext(${argument});\n}`
+      : `await appChannel.clearContext(${argument});`;
+  },
+
   userChannels: `// get all user channels
 const channels = await fdc3.getUserChannels();
 
