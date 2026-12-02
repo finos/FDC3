@@ -1,6 +1,6 @@
 {
   "name": "@finos/fdc3-security",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.1",
   "author": "Fintech Open Source Foundation (FINOS)",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -38,23 +38,22 @@
     "ws": "^8.21.3"
   },
   "peerDependencies": {
-    "@finos/fdc3-agent-proxy": "3.0.0-beta.1",
-    "@finos/fdc3-context": "3.0.0-beta.1",
-    "@finos/fdc3-schema": "3.0.0-beta.1",
-    "@finos/fdc3-standard": "3.0.0-beta.1"
+    "@finos/fdc3-agent-proxy": "3.0.1",
+    "@finos/fdc3-context": "3.0.1",
+    "@finos/fdc3-schema": "3.0.1",
+    "@finos/fdc3-standard": "3.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.4.1",
-    "@types/uuid": "^11.0.0",
-    "eslint": "^10.10.0",
+    "@types/node": "^26.6.5",
+    "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.12.0",
     "rimraf": "^6.0.1",
     "tsx": "^4.23.13",
     "typescript": "^5.6.3",
-    "typescript-eslint": "^8.70.0",
-    "uuid": "^14.0.2"
+    "typescript-eslint": "^8.71.2",
+    "uuid": "^14.0.3"
   },
   "engines": {
     "node": ">=22"

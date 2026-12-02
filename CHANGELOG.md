@@ -7,6 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+
+* Added a dependency review check on pull requests that blocks new high/critical vulnerabilities in runtime dependencies, and a `scripts/cve` toolset (with `npm run test:cve`) behind the CVE scanning workflow. ([#2339](https://github.com/finos/FDC3/pull/2339))
+
+### Changed
+
+* Reworked the nightly CVE scanning workflow, replacing the AuditJS/Sonatype scan with `npm audit` and `zizmor`, to report by area (library packages, toolbox, website, GitHub Actions) with runtime/dev scope, severity and fix availability, a run summary and one auto-updated tracking issue per area. Only high/critical runtime vulnerabilities in the library packages fail the run. `allow-list.json` entries now support an `expires` date and a `ghsa` alias. Moved `syncpack` to the root `devDependencies`. ([#2339](https://github.com/finos/FDC3/pull/2339))
+
+### Removed
+
+### Deprecated
+
+### Fixed
+* Fixed `getAgent()` retry after a failover function rejects by clearing the cached rejected promise, allowing a later connection attempt to succeed.
+
+## [FDC3 Standard 3.0](https://github.com/finos/FDC3/compare/v2.2..v3.0) - 2026-10-26
+
+### Added
 * Added `StartPayment` intent and `fdc3.payment` context type for ISO 20022 institutional payment settlement bridging. ([#2204](https://github.com/finos/FDC3/pull/2204))
 * Fixed website versioning for App Directory OpenAPI schemas: versioned schemas now copy correctly, Redocusaurus registers each versioned AppD route, and generated documentation links point to the matching version. ([#2255](https://github.com/finos/FDC3/pull/2255))
 * Integrated Redocusaurus to render the App Directory OpenAPI documentation, updated `docusaurus.config.js` and sidebars to point to the new Redoc routes, and removed obsolete generated `app-directory.html` files. ([#2001](https://github.com/finos/FDC3/pull/2001))
@@ -43,6 +60,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * Added an optional `fdc3Version` semver range to App Directory application records, and updated the FDC3 for Web reference implementation to filter records for compatibility with the Desktop Agent's FDC3 version. ([#1965](https://github.com/finos/FDC3/pull/1965))
 * Published `@finos/fdc3-conformance`, shipping the static conformance site (HTML and JavaScript), local App Directory records, and an `fdc3-conformance` command that serves them. ([#2265](https://github.com/finos/FDC3/pull/2265))
 * Added versioned snapshots of the `fdc3-conformance` runner to the website. When a documentation version is cut, the built conformance runner is copied to `static/toolbox/<version>/fdc3-conformance` and the runner UI displays the fixed two-digit FDC3 version, mirroring the existing versioned schema hosting. The live, unversioned snapshot at `static/toolbox/fdc3-conformance` continues to display `next`. Documented where each snapshot and its App Directory are hosted in the conformance Overview. ([#2233](https://github.com/finos/FDC3/pull/2233))
+* Added a separate, path-filtered Playwright contribution check that runs all non-manual conformance tests against the FDC3 for Web reference Desktop Agent, with manual and reusable workflow entry points. ([#2045](https://github.com/finos/FDC3/issues/2045))
 
 ### Changed
 

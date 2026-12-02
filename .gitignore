@@ -11,6 +11,7 @@ lib/core/MetadataBlog.js
 website/translated_docs
 website/build/
 website/static/toolbox/fdc3-conformance
+website/static/toolbox/2.2/fdc3-conformance
 website/static/toolbox/fdc3-explained
 website/static/toolbox/fdc3-reference-ui
 website/static/toolbox/fdc3-workbench
@@ -37,6 +38,8 @@ tsconfig.tsbuildinfo
 **/html-report/
 packages/fdc3-security/junit.xml
 **/html-test-results/
+toolbox/fdc3-conformance/playwright-report/
+toolbox/fdc3-conformance/test-results/
 toolbox/fdc3-example-apps/directory/static/generated
 toolbox/fdc3-example-apps/directory/.vite
 toolbox/fdc3-example-apps/front-end-apps/*/.vite

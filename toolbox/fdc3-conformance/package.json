@@ -1,6 +1,6 @@
 {
   "name": "fdc3-conformance",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.1",
   "type": "module",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -28,10 +28,11 @@
     "serve": "node ./bin/serve.mjs",
     "start": "node ./bin/serve.mjs",
     "dev": "npm run clean && npm run build && npm run serve",
+    "test:ci": "playwright test",
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@finos/fdc3": "3.0.0-beta.1",
+    "@finos/fdc3": "3.0.1",
     "buffer": "^6.0.3",
     "chai": "^6.2.2",
     "events": "^3.3.0",
@@ -44,13 +45,13 @@
     "util": "^0.12.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
     "http-server": "^14.1.1",
     "shx": "^0.4.0",
     "typescript": "^7.0.2",
-    "util": "^0.12.5",
-    "vite": "^8.2.2",
+    "vite": "^8.3.4",
     "vite-plugin-css-injected-by-js": "^5.0.2"
   },
   "engines": {

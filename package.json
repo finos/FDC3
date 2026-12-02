@@ -1,6 +1,6 @@
 {
   "name": "@finos/fdc3",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.1",
   "author": "Fintech Open Source Foundation (FINOS)",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -43,6 +43,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "syncpack": "npm exec syncpack -- fix --dependencies \"@finos/*\" && npm run version-check",
     "version-check": "node scripts/version-check.js",
+    "test:cve": "node --test \"scripts/cve/*.test.mjs\"",
     "dev": "concurrently \"cd toolbox/fdc3-example-apps && npm run dev\"  \"cd toolbox/fdc3-conformance && npm run dev\" \"cd toolbox/fdc3-workbench && npm run dev\" \"cd toolbox/fdc3-for-web/reference-ui && npm run dev\" \"cd toolbox/fdc3-for-web/demo && npm run dev\"",
     "prepare": "husky"
   },
@@ -54,27 +55,25 @@
     "endOfLine": "auto",
     "printWidth": 120
   },
-  "dependencies": {
-    "syncpack": "^15.3.2"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.4.1",
+    "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.1.11",
-    "concurrently": "^8.2.2",
-    "eslint": "^10.10.0",
+    "concurrently": "^10.0.6",
+    "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.12.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.5.0",
     "pixelmatch": "^6.0.0",
-    "prettier": "3.9.6",
+    "prettier": "3.9.10",
     "rimraf": "^6.0.1",
+    "syncpack": "^15.3.2",
     "tsx": "^4.23.13",
     "typescript": "^5.6.3",
-    "typescript-eslint": "^8.70.0",
+    "typescript-eslint": "^8.71.2",
     "vitest": "^4.1.11"
   },
   "overrides": {
