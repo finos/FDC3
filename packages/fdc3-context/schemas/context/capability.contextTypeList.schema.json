@@ -16,6 +16,8 @@
           "title": "Context types",
           "items": {
             "type": "object",
+            "title": "Capability Context Type Entry",
+            "description": "One context-type catalog entry returned by GetCapabilities (capability: contextTypes).",
             "properties": {
               "contextType": {
                 "type": "string",

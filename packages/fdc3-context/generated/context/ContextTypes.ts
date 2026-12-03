@@ -521,14 +521,17 @@ export interface ContextSchema {
  * (`contextType`, optional `name` / `description` / schema URL) known in this environment.
  */
 export interface ContextTypeList {
-  contextTypes: ContextType[];
+  contextTypes: CapabilityContextTypeEntry[];
   type: 'fdc3.capability.contextTypeList';
   id?: { [key: string]: any };
   name?: string;
   [property: string]: any;
 }
 
-export interface ContextType {
+/**
+ * One context-type catalog entry returned by GetCapabilities (capability: contextTypes).
+ */
+export interface CapabilityContextTypeEntry {
   /**
    * FDC3 context `type` string, e.g. `fdc3.instrument` or `fdc3.data.markdown`.
    */
@@ -553,14 +556,17 @@ export interface ContextType {
  * may raise, with purpose, display, and result-type hints.
  */
 export interface IntentList {
-  intents: Intent[];
+  intents: CapabilityIntentEntry[];
   type: 'fdc3.capability.intentList';
   id?: { [key: string]: any };
   name?: string;
   [property: string]: any;
 }
 
-export interface Intent {
+/**
+ * One intent catalog entry returned by GetCapabilities (capability: intents).
+ */
+export interface CapabilityIntentEntry {
   /**
    * Optional context `type` strings this intent accepts.
    */
@@ -1544,7 +1550,7 @@ export interface AppOffer {
    * color, glyph) as used for channel display. `name` is the user-visible label for what is
    * being offered; `color` / `glyph` are optional presentation hints.
    */
-  displayMetadata: DisplayMetadata;
+  displayMetadata: OfferDisplayMetadata;
   /**
    * FDC3 context `id` map for this offer. `dataId` is required and is the opaque handle
    * consumers pass back in `fdc3.data.dataRequest` (via `GetData`) to select this specific
@@ -1581,7 +1587,7 @@ export interface AppOffer {
  * color, glyph) as used for channel display. `name` is the user-visible label for what is
  * being offered; `color` / `glyph` are optional presentation hints.
  */
-export interface DisplayMetadata {
+export interface OfferDisplayMetadata {
   /**
    * Optional color associated with this offer in UI, e.g. `0xFF0000` (FDC3
    * DisplayMetadata.color).
@@ -3724,14 +3730,14 @@ const typeMap: any = {
   ),
   ContextTypeList: o(
     [
-      { json: 'contextTypes', js: 'contextTypes', typ: a(r('ContextType')) },
+      { json: 'contextTypes', js: 'contextTypes', typ: a(r('CapabilityContextTypeEntry')) },
       { json: 'type', js: 'type', typ: r('ContextTypeListType') },
       { json: 'id', js: 'id', typ: u(undefined, m('any')) },
       { json: 'name', js: 'name', typ: u(undefined, '') },
     ],
     'any'
   ),
-  ContextType: o(
+  CapabilityContextTypeEntry: o(
     [
       { json: 'contextType', js: 'contextType', typ: '' },
       { json: 'description', js: 'description', typ: u(undefined, '') },
@@ -3742,14 +3748,14 @@ const typeMap: any = {
   ),
   IntentList: o(
     [
-      { json: 'intents', js: 'intents', typ: a(r('Intent')) },
+      { json: 'intents', js: 'intents', typ: a(r('CapabilityIntentEntry')) },
       { json: 'type', js: 'type', typ: r('IntentListType') },
       { json: 'id', js: 'id', typ: u(undefined, m('any')) },
       { json: 'name', js: 'name', typ: u(undefined, '') },
     ],
     'any'
   ),
-  Intent: o(
+  CapabilityIntentEntry: o(
     [
       { json: 'contexts', js: 'contexts', typ: u(undefined, a('')) },
       { json: 'displayName', js: 'displayName', typ: u(undefined, '') },
@@ -4043,7 +4049,7 @@ const typeMap: any = {
   AppOffer: o(
     [
       { json: 'contextType', js: 'contextType', typ: '' },
-      { json: 'displayMetadata', js: 'displayMetadata', typ: r('DisplayMetadata') },
+      { json: 'displayMetadata', js: 'displayMetadata', typ: r('OfferDisplayMetadata') },
       { json: 'id', js: 'id', typ: r('OfferIdentifiers') },
       { json: 'metadata', js: 'metadata', typ: u(undefined, r('DublinCoreMetadata')) },
       { json: 'schemaUrl', js: 'schemaUrl', typ: '' },
@@ -4053,7 +4059,7 @@ const typeMap: any = {
     ],
     'any'
   ),
-  DisplayMetadata: o(
+  OfferDisplayMetadata: o(
     [
       { json: 'color', js: 'color', typ: u(undefined, '') },
       { json: 'glyph', js: 'glyph', typ: u(undefined, '') },

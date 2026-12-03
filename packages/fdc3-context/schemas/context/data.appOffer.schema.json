@@ -63,7 +63,7 @@
           "description": "Absolute URI of the JSON Schema that defines `contextType` (typically the schema `$id`). Required so consumers can validate custom / non-standard types that are not shipped in the FDC3 context suite — e.g. `https://fdc3.finos.org/schemas/next/context/instrument.schema.json` or a vendor-hosted schema."
         },
         "displayMetadata": {
-          "title": "Display metadata",
+          "title": "Offer Display Metadata",
           "description": "Hints for rendering this offer in UI, aligned with FDC3 API `DisplayMetadata` (name, color, glyph) as used for channel display. `name` is the user-visible label for what is being offered; `color` / `glyph` are optional presentation hints.",
           "type": "object",
           "properties": {

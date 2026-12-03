@@ -66,6 +66,8 @@ Optional short explanation of the type (typically the JSON Schema description).
 
 </details>
 
+One context-type catalog entry returned by GetCapabilities (capability: contextTypes).
+
 </details>
 
 </details>

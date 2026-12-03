@@ -82,6 +82,8 @@ Optional IntentResult context `type`, or `channel` when the result is a PrivateC
 
 </details>
 
+One intent catalog entry returned by GetCapabilities (capability: intents).
+
 </details>
 
 </details>
