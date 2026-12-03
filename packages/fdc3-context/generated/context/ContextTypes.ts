@@ -1,8 +1,18 @@
 // To parse this data:
 //
-//   import { Convert, Action, Chart, ChatInitSettings, ChatMessage, ChatRoom, ChatSearchCriteria, Contact, ContactList, Context, Country, Currency, Email, FileAttachment, Instrument, InstrumentList, Interaction, Message, Nothing, Order, OrderList, Organization, Payment, Portfolio, Position, Product, EncryptedContextWrapper, SymmetricKeyRequest, SymmetricKeyResponse, User, UserRequest, TimeRange, Trade, TradeList, TransactionResult, Valuation } from "./file";
+//   import { Convert, Action, AgentQuery, AGUIEvent, AGUIRun, Approval, AppDirectory, AppDirectoryRecord, ContextSchema, ContextTypeList, IntentList, CapabilityRequest, Chart, ChatInitSettings, ChatMessage, ChatRoom, ChatSearchCriteria, Contact, ContactList, Context, Country, Currency, AppOffer, DataRequest, File, Markdown, TabularData, Email, FileAttachment, Instrument, InstrumentList, Interaction, Message, Nothing, Order, OrderList, Organization, Payment, Portfolio, Position, Product, EncryptedContextWrapper, SymmetricKeyRequest, SymmetricKeyResponse, User, UserRequest, TimeRange, Trade, TradeList, TransactionResult, Valuation } from "./file";
 //
 //   const action = Convert.toAction(json);
+//   const agentQuery = Convert.toAgentQuery(json);
+//   const aGUIEvent = Convert.toAGUIEvent(json);
+//   const aGUIRun = Convert.toAGUIRun(json);
+//   const approval = Convert.toApproval(json);
+//   const appDirectory = Convert.toAppDirectory(json);
+//   const appDirectoryRecord = Convert.toAppDirectoryRecord(json);
+//   const contextSchema = Convert.toContextSchema(json);
+//   const contextTypeList = Convert.toContextTypeList(json);
+//   const intentList = Convert.toIntentList(json);
+//   const capabilityRequest = Convert.toCapabilityRequest(json);
 //   const chart = Convert.toChart(json);
 //   const chatInitSettings = Convert.toChatInitSettings(json);
 //   const chatMessage = Convert.toChatMessage(json);
@@ -13,6 +23,11 @@
 //   const context = Convert.toContext(json);
 //   const country = Convert.toCountry(json);
 //   const currency = Convert.toCurrency(json);
+//   const appOffer = Convert.toAppOffer(json);
+//   const dataRequest = Convert.toDataRequest(json);
+//   const file = Convert.toFile(json);
+//   const markdown = Convert.toMarkdown(json);
+//   const tabularData = Convert.toTabularData(json);
 //   const email = Convert.toEmail(json);
 //   const fileAttachment = Convert.toFileAttachment(json);
 //   const instrument = Convert.toInstrument(json);
@@ -198,6 +213,419 @@ export interface ContextElement {
   type: string;
   [property: string]: any;
 }
+
+/**
+ * @experimental AskAgent bootstrap (FDC3). Opens a session; IntentResult is a
+ * PrivateChannel. Not an AG-UI type — conversation turns after ready use fdc3.ai.agui.run /
+ * agui.event. Optional text may seed the first turn; otherwise the first utterance is sent
+ * later as agui.run.
+ */
+export interface AgentQuery {
+  /**
+   * References to `fdc3.data.file` ids already delivered on this session (PrivateChannel).
+   * Omit to use all staged session files. Do not embed file bytes here.
+   */
+  fileIds?: string[];
+  /**
+   * Optional model id hint (e.g. openai:gpt-4o).
+   */
+  model?: string;
+  /**
+   * Optional user utterance for this turn. Null/omitted for session-start only.
+   */
+  text?: null | string;
+  /**
+   * Optional client-suggested thread id; harness may ignore and issue its own in ready.
+   */
+  threadId?: string;
+  type: 'fdc3.ai.agentQuery';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental Primarily harness → UI. One AG-UI Event plus a monotonic seq for channel
+ * ordering. May also travel UI → harness for mid-run TOOL_CALL_RESULT if required by the
+ * chat library. The event shape is the published AG-UI 1.0 schema (not redefined here).
+ */
+export interface AGUIEvent {
+  /**
+   * One AG-UI Event object as defined by https://ag-ui.com/spec/1.0/schema.json#Event (not
+   * redefined here).
+   */
+  event: { [key: string]: any };
+  /**
+   * Monotonic per PrivateChannel session. Consumers apply in order; ignore duplicates; buffer
+   * gaps briefly.
+   */
+  seq: number;
+  type: 'fdc3.ai.agui.event';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental UI → harness. Wraps one AG-UI RunAgentInput verbatim. Starts or continues a
+ * run on the session PrivateChannel. The input shape is the published AG-UI 1.0 schema (not
+ * redefined here).
+ */
+export interface AGUIRun {
+  /**
+   * AG-UI RunAgentInput object as defined by
+   * https://ag-ui.com/spec/1.0/schema.json#RunAgentInput (not redefined here).
+   */
+  input: { [key: string]: any };
+  type: 'fdc3.ai.agui.run';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental A proposed or in-flight approval of an `fdc3.action`. Used as the input to
+ * `GetApproval`, `UpdateApproval`, `CancelApproval`, `ViewApproval` and `ReviewApproval`,
+ * and as the IntentResult of `UpdateApproval` and `CancelApproval`. `subject` is the action
+ * to perform if approved. `status` is the lifecycle state: omit it or send `pending` when
+ * raising `GetApproval`; the approving application assigns `id.approvalId` and updates
+ * `status` as the decision proceeds. `cancelled` is produced by `CancelApproval` (or by the
+ * approving application invalidating the request). `GetApproval`'s IntentResult is still
+ * the target application's result, forwarded by the approving application — not this
+ * context.
+ */
+export interface Approval {
+  /**
+   * Explanation accompanying the final outcome, where appropriate to disclose.
+   */
+  decisionReason?: string;
+  /**
+   * Review deadline as an RFC 3339 timestamp. Present only while `status` is `pending`. The
+   * approving application may enforce a different deadline than the one requested. Omitted
+   * after a terminal outcome — the deadline no longer applies.
+   */
+  expiresAt?: Date;
+  /**
+   * FDC3 context `id` map. `requestId` is the caller-generated correlation and retry
+   * identifier, scoped by the provider to the authenticated caller. `approvalId` is the
+   * durable identifier assigned by the approving application after it accepts the request. At
+   * least one is required.
+   */
+  id: ApprovalIdentifiers;
+  /**
+   * Optional short display label.
+   */
+  name?: string;
+  /**
+   * Explanation of why approval is being requested. Informational; the approving application
+   * validates the applicable policy.
+   */
+  reason?: string;
+  /**
+   * Lifecycle state. Omit or send `pending` when raising `GetApproval`. The initial lifecycle
+   * is `pending` followed by one terminal outcome (`approved`, `rejected`, `cancelled`, or
+   * `expired`). Terminal approvals are not reopened.
+   */
+  status?: Status;
+  /**
+   * The `fdc3.action` that needs approval. After a terminal `approved` decision, the
+   * approving application performs this action (`raiseIntent` or `broadcast`) once, signed as
+   * itself, and forwards the target's IntentResult to the raising application.
+   */
+  subject: ActionObject;
+  type: 'fdc3.approval';
+  /**
+   * Time of the state snapshot, as an RFC 3339 timestamp.
+   */
+  updatedAt?: Date;
+  [property: string]: any;
+}
+
+/**
+ * FDC3 context `id` map. `requestId` is the caller-generated correlation and retry
+ * identifier, scoped by the provider to the authenticated caller. `approvalId` is the
+ * durable identifier assigned by the approving application after it accepts the request. At
+ * least one is required.
+ */
+export interface ApprovalIdentifiers {
+  /**
+   * Durable identifier assigned by the approving application.
+   */
+  approvalId?: string;
+  /**
+   * Caller-generated correlation and retry identifier. Reusing this identifier with a
+   * different subject or request content is an error. Identical request IDs from different
+   * callers must not collide.
+   */
+  requestId?: string;
+  [property: string]: any;
+}
+
+/**
+ * Lifecycle state. Omit or send `pending` when raising `GetApproval`. The initial lifecycle
+ * is `pending` followed by one terminal outcome (`approved`, `rejected`, `cancelled`, or
+ * `expired`). Terminal approvals are not reopened.
+ */
+export type Status = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+
+/**
+ * The `fdc3.action` that needs approval. After a terminal `approved` decision, the
+ * approving application performs this action (`raiseIntent` or `broadcast`) once, signed as
+ * itself, and forwards the target's IntentResult to the raising application.
+ *
+ * A representation of an FDC3 Action (specified via a Context or Context & Intent) that can
+ * be inserted inside another object, for example a chat message.
+ *
+ * The action may be completed by calling:
+ * - `fdc3.raiseIntent()` with the specified Intent and Context
+ * - `fdc3.raiseIntentForContext()` if only a context is specified, (which the Desktop Agent
+ * will resolve by presenting the user with a list of available Intents for the Context).
+ * - `channel.broadcast()` with the specified Context, if the `broadcast` action has been
+ * defined.
+ *
+ * Accepts an optional `app` parameter in order to specify a specific app.
+ */
+export interface ActionObject {
+  /**
+   * The **action** field indicates the type of action:
+   * - **raiseIntent** :  If no action or `raiseIntent` is specified, then `fdc3.raiseIntent`
+   * or `fdc3.raiseIntentForContext` will be called with the specified context (and intent if
+   * given).
+   * - **broadcast** : If `broadcast` and a `channelId` are specified then
+   * `fdc3.getOrCreateChannel(channelId)` is called to retrieve the channel and broadcast the
+   * context to it with `channel.broadcast(context)`. If no `channelId` has been specified,
+   * the context should be broadcast to the current channel (`fdc3.broadcast()`)
+   */
+  action?: ActionType;
+  /**
+   * An optional target application identifier that should perform the action. The `app`
+   * property is ignored unless the action is raiseIntent.
+   */
+  app?: AppIdentifier;
+  /**
+   * Optional channel on which to broadcast the context. The `channelId` property is ignored
+   * unless the `action` is broadcast.
+   */
+  channelId?: string;
+  /**
+   * A context object with which the action will be performed
+   */
+  context: ContextElement;
+  /**
+   * Optional Intent to raise to perform the actions. Should reference an intent type name,
+   * such as those defined in the FDC3 Standard. If intent is not set then
+   * `fdc3.raiseIntentForContext` should be used to perform the action as this will usually
+   * allow the user to choose the intent to raise.
+   */
+  intent?: string;
+  /**
+   * A human readable display name for the action
+   */
+  title: string;
+  type: 'fdc3.action';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental IntentResult of `GetCapabilities` when raised with
+ * `fdc3.capability.request` and `capability: "apps"`. Carries a slim catalog of available
+ * apps (appId, title, description) the caller may open or raise intents against.
+ */
+export interface AppDirectory {
+  /**
+   * Slim app catalog entries derived from App Directory records.
+   */
+  apps: App[];
+  type: 'fdc3.capability.appDirectory';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+export interface App {
+  /**
+   * FDC3 App Directory `appId`.
+   */
+  appId: string;
+  /**
+   * Optional short description of the app.
+   */
+  description?: string;
+  /**
+   * Optional user-visible app title.
+   */
+  title?: string;
+}
+
+/**
+ * @experimental IntentResult of `GetCapabilities` when raised with
+ * `fdc3.capability.request` and `capability: "appDirectoryRecord"`. Embeds one FDC3 App
+ * Directory `Application` record (imported from the App Directory specification), or an
+ * error when `appId` is unknown.
+ */
+export interface AppDirectoryRecord {
+  /**
+   * Echo of the requested App Directory `appId`.
+   */
+  appId: string;
+  /**
+   * Present when no App Directory record was found; `record` is omitted.
+   */
+  error?: string;
+  /**
+   * Full FDC3 App Directory `Application` record (`appId`, `title`, `type`, `details`,
+   * optional `interop`, `hostManifests`, …) as defined by
+   * https://fdc3.finos.org/schemas/next/appd.schema.json#/components/schemas/Application (not
+   * redefined here).
+   */
+  record?: { [key: string]: any };
+  type: 'fdc3.capability.appDirectoryRecord';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental IntentResult of `GetCapabilities` when raised with
+ * `fdc3.capability.request` and `capability: "contextSchema"`. Carries the JSON Schema for
+ * one context type, or an error when no schema is available.
+ */
+export interface ContextSchema {
+  /**
+   * Echo of the requested context `type`.
+   */
+  contextType: string;
+  /**
+   * Present when the schema could not be resolved; `schema` is omitted.
+   */
+  error?: string;
+  /**
+   * The JSON Schema document for this context type (draft-07).
+   */
+  schema?: { [key: string]: any };
+  /**
+   * Canonical URI of the schema when known (`$id` or published AppD/CDN location).
+   */
+  schemaUrl?: string;
+  type: 'fdc3.capability.contextSchema';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental IntentResult of `GetCapabilities` when raised with
+ * `fdc3.capability.request` and `capability: "contextTypes"`. Catalog of context types
+ * (`contextType`, optional `name` / `description` / schema URL) known in this environment.
+ */
+export interface ContextTypeList {
+  contextTypes: CapabilityContextTypeEntry[];
+  type: 'fdc3.capability.contextTypeList';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * One context-type catalog entry returned by GetCapabilities (capability: contextTypes).
+ */
+export interface CapabilityContextTypeEntry {
+  /**
+   * FDC3 context `type` string, e.g. `fdc3.instrument` or `fdc3.data.markdown`.
+   */
+  contextType: string;
+  /**
+   * Optional short explanation of the type (typically the JSON Schema description).
+   */
+  description?: string;
+  /**
+   * Optional user-visible label (typically the JSON Schema title).
+   */
+  name?: string;
+  /**
+   * Optional absolute URI of the JSON Schema that defines this type.
+   */
+  schemaUrl?: string;
+}
+
+/**
+ * @experimental IntentResult of `GetCapabilities` when raised with
+ * `fdc3.capability.request` and `capability: "intents"`. Catalog of intent names the caller
+ * may raise, with purpose, display, and result-type hints.
+ */
+export interface IntentList {
+  intents: CapabilityIntentEntry[];
+  type: 'fdc3.capability.intentList';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * One intent catalog entry returned by GetCapabilities (capability: intents).
+ */
+export interface CapabilityIntentEntry {
+  /**
+   * Optional context `type` strings this intent accepts.
+   */
+  contexts?: string[];
+  /**
+   * Optional user-visible label.
+   */
+  displayName?: string;
+  /**
+   * FDC3 intent name, e.g. `ViewChart` or `AskAgent`.
+   */
+  name: string;
+  /**
+   * Short explanation of when to raise this intent. Sourced from a non-standard `purpose`
+   * field on each App Directory `interop.intents.listensFor` entry.
+   */
+  purpose: string;
+  /**
+   * Optional IntentResult context `type`, or `channel` when the result is a PrivateChannel.
+   */
+  resultType?: string;
+}
+
+/**
+ * @experimental Context raised with intent `GetCapabilities`. The `capability` enum selects
+ * which catalog slice to return as the IntentResult. When `capability` is `contextSchema`,
+ * `contextType` is required. When `capability` is `appDirectoryRecord`, `appId` is required.
+ */
+export interface CapabilityRequest {
+  /**
+   * Required when `capability` is `appDirectoryRecord`. FDC3 App Directory `appId` whose full
+   * record should be returned.
+   */
+  appId?: string;
+  /**
+   * Which catalog slice to return: `apps` → `fdc3.capability.appDirectory`; `intents` →
+   * `fdc3.capability.intentList`; `contextTypes` → `fdc3.capability.contextTypeList`;
+   * `contextSchema` → `fdc3.capability.contextSchema` (requires `contextType`);
+   * `appDirectoryRecord` → `fdc3.capability.appDirectoryRecord` (requires `appId`).
+   */
+  capability: Capability;
+  /**
+   * Required when `capability` is `contextSchema`. FDC3 context `type` string whose JSON
+   * Schema should be returned, e.g. `fdc3.instrument` or `fdc3.data.markdown`.
+   */
+  contextType?: string;
+  type: 'fdc3.capability.request';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * Which catalog slice to return: `apps` → `fdc3.capability.appDirectory`; `intents` →
+ * `fdc3.capability.intentList`; `contextTypes` → `fdc3.capability.contextTypeList`;
+ * `contextSchema` → `fdc3.capability.contextSchema` (requires `contextType`);
+ * `appDirectoryRecord` → `fdc3.capability.appDirectoryRecord` (requires `appId`).
+ */
+export type Capability = 'apps' | 'intents' | 'contextTypes' | 'contextSchema' | 'appDirectoryRecord';
 
 /**
  * A context type representing details of a Chart, which may be used to request plotting of
@@ -580,6 +1008,10 @@ export interface MessageObject {
 }
 
 /**
+ * The `fdc3.action` that needs approval. After a terminal `approved` decision, the
+ * approving application performs this action (`raiseIntent` or `broadcast`) once, signed as
+ * itself, and forwards the target's IntentResult to the raising application.
+ *
  * A representation of an FDC3 Action (specified via a Context or Context & Intent) that can
  * be inserted inside another object, for example a chat message.
  *
@@ -1095,6 +1527,364 @@ export interface CurrencyID {
    * 4217](https://www.iso.org/iso-4217-currency-codes.html)
    */
   CURRENCY_ISOCODE?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental IntentResult of `QueryData`: metadata-only advertisement of a shareable
+ * dataset. Identifies the offering instance, the context type that can be retrieved, where
+ * its JSON Schema lives (so custom types resolve), FDC3 DisplayMetadata for UI chrome, and
+ * Dublin Core metadata describing the offered resource. The BaseContext `id` MUST include
+ * `dataId`, which consumers echo in `fdc3.data.dataRequest` when raising `GetData`. Does
+ * not carry the dataset.
+ */
+export interface AppOffer {
+  /**
+   * FDC3 context `type` string that this offer can supply when `GetData` succeeds — e.g.
+   * `fdc3.instrument`, `fdc3.data.tabularData`, or an org-specific type such as
+   * `myorg.riskBook`.
+   */
+  contextType: string;
+  /**
+   * Hints for rendering this offer in UI, aligned with FDC3 API `DisplayMetadata` (name,
+   * color, glyph) as used for channel display. `name` is the user-visible label for what is
+   * being offered; `color` / `glyph` are optional presentation hints.
+   */
+  displayMetadata: OfferDisplayMetadata;
+  /**
+   * FDC3 context `id` map for this offer. `dataId` is required and is the opaque handle
+   * consumers pass back in `fdc3.data.dataRequest` (via `GetData`) to select this specific
+   * offered dataset when an app instance advertises more than one.
+   */
+  id: OfferIdentifiers;
+  /**
+   * Descriptive metadata for the offered resource using the [Dublin Core Metadata Element Set
+   * (DCMES)](https://www.dublincore.org/specifications/dublin-core/dces/) fifteen elements.
+   * Nested under `metadata` so DC `type` / `source` do not collide with the offer's FDC3
+   * `type` or AppIdentifier `source`.
+   */
+  metadata?: DublinCoreMetadata;
+  /**
+   * Absolute URI of the JSON Schema that defines `contextType` (typically the schema `$id`).
+   * Required so consumers can validate custom / non-standard types that are not shipped in
+   * the FDC3 context suite — e.g.
+   * `https://fdc3.finos.org/schemas/next/context/instrument.schema.json` or a vendor-hosted
+   * schema.
+   */
+  schemaUrl: string;
+  /**
+   * FDC3 AppIdentifier of the offering app instance. Both `appId` and `instanceId` are
+   * required so the consumer can target `GetData` / `raiseIntent` at this instance.
+   */
+  source: Source;
+  type: 'fdc3.data.appOffer';
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * Hints for rendering this offer in UI, aligned with FDC3 API `DisplayMetadata` (name,
+ * color, glyph) as used for channel display. `name` is the user-visible label for what is
+ * being offered; `color` / `glyph` are optional presentation hints.
+ */
+export interface OfferDisplayMetadata {
+  /**
+   * Optional color associated with this offer in UI, e.g. `0xFF0000` (FDC3
+   * DisplayMetadata.color).
+   */
+  color?: string;
+  /**
+   * Optional URL of an image used when displaying this offer (FDC3 DisplayMetadata.glyph).
+   */
+  glyph?: string;
+  /**
+   * A user-readable name for what is displayed, e.g. "Portfolio Greeks".
+   */
+  name: string;
+}
+
+/**
+ * FDC3 context `id` map for this offer. `dataId` is required and is the opaque handle
+ * consumers pass back in `fdc3.data.dataRequest` (via `GetData`) to select this specific
+ * offered dataset when an app instance advertises more than one.
+ */
+export interface OfferIdentifiers {
+  /**
+   * Stable identifier for this offered dataset within the offering app instance. Minted by
+   * the data app; unique among that instance's concurrent offers. Consumers copy this value
+   * into `fdc3.data.dataRequest.id.dataId` when raising `GetData`.
+   */
+  dataId: string;
+  [property: string]: any;
+}
+
+/**
+ * Descriptive metadata for the offered resource using the [Dublin Core Metadata Element Set
+ * (DCMES)](https://www.dublincore.org/specifications/dublin-core/dces/) fifteen elements.
+ * Nested under `metadata` so DC `type` / `source` do not collide with the offer's FDC3
+ * `type` or AppIdentifier `source`.
+ */
+export interface DublinCoreMetadata {
+  /**
+   * An entity responsible for making contributions to the resource.
+   */
+  contributor?: string;
+  /**
+   * The spatial or temporal topic of the resource, or jurisdiction under which it is relevant.
+   */
+  coverage?: string;
+  /**
+   * An entity primarily responsible for making the resource.
+   */
+  creator?: string;
+  /**
+   * A point or period of time associated with an event in the lifecycle of the resource (ISO
+   * 8601).
+   */
+  date?: Date;
+  /**
+   * An account of the resource.
+   */
+  description?: string;
+  /**
+   * The file format, physical medium, or dimensions of the resource (e.g. MIME type).
+   */
+  format?: string;
+  /**
+   * An unambiguous reference to the resource within a given context.
+   */
+  identifier?: string;
+  /**
+   * A language of the resource (RFC 5646 / BCP 47 recommended, e.g. en-US).
+   */
+  language?: string;
+  /**
+   * An entity responsible for making the resource available.
+   */
+  publisher?: string;
+  /**
+   * A related resource.
+   */
+  relation?: string;
+  /**
+   * Information about rights held in and over the resource.
+   */
+  rights?: string;
+  /**
+   * A related resource from which the described resource is derived.
+   */
+  source?: string;
+  /**
+   * The topic of the resource.
+   */
+  subject?: string;
+  /**
+   * A name given to the resource.
+   */
+  title?: string;
+  /**
+   * The nature or genre of the resource (DCMI Type Vocabulary recommended, e.g. Dataset,
+   * Image, Text).
+   */
+  type?: string;
+}
+
+/**
+ * FDC3 AppIdentifier of the offering app instance. Both `appId` and `instanceId` are
+ * required so the consumer can target `GetData` / `raiseIntent` at this instance.
+ */
+export interface Source {
+  /**
+   * Unique application identifier (FDC3 AppIdentifier.appId).
+   */
+  appId: string;
+  /**
+   * Running instance identifier (FDC3 AppIdentifier.instanceId).
+   */
+  instanceId: string;
+}
+
+/**
+ * @experimental Intent context for `GetData`. Requests a single advertised dataset — FDC3
+ * IntentResults are one context, so this type addresses exactly one offer. Targeting is via
+ * the Desktop Agent (`raiseIntent` target); this context carries `id.dataId`. `id.dataId`
+ * MUST match `id.dataId` from a prior `fdc3.data.appOffer`. The IntentResult type is that
+ * offer’s `contextType`.
+ */
+export interface DataRequest {
+  /**
+   * FDC3 context `id` map. `dataId` is required and selects which advertised dataset to
+   * return.
+   */
+  id: RequestIdentifier;
+  type: 'fdc3.data.dataRequest';
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * FDC3 context `id` map. `dataId` is required and selects which advertised dataset to
+ * return.
+ */
+export interface RequestIdentifier {
+  /**
+   * Offer handle copied from `fdc3.data.appOffer.id.dataId`.
+   */
+  dataId: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental A file payload for data apps and agent sessions. Identified by `id.fileId`
+ * so other contexts (e.g. `RunAgentInput.forwardedProps.fileIds` / AG-UI runs) can
+ * reference it without embedding bytes. Carry content via `content_b64` or `url` (mutually
+ * exclusive). Prefer targeted intents / PrivateChannel delivery over user-channel broadcast
+ * for large payloads.
+ */
+export interface File {
+  /**
+   * Base64-encoded file bytes. Mutually exclusive with `url`.
+   */
+  content_b64?: string;
+  /**
+   * File format hint.
+   */
+  format: Format;
+  /**
+   * Stable identifiers. `fileId` is required for session references.
+   */
+  id: ID;
+  /**
+   * Display name (e.g. memo.pdf).
+   */
+  name: string;
+  type: 'fdc3.data.file';
+  /**
+   * Fetchable URL for the file body. Mutually exclusive with `content_b64`.
+   */
+  url?: string;
+  [property: string]: any;
+}
+
+/**
+ * File format hint.
+ */
+export type Format = 'pdf' | 'docx' | 'txt' | 'md' | 'html';
+
+/**
+ * Stable identifiers. `fileId` is required for session references.
+ */
+export interface ID {
+  /**
+   * Conversation-scoped id referenced by agentQuery.fileIds and tools.
+   */
+  fileId: string;
+  [property: string]: string;
+}
+
+/**
+ * @experimental Markdown payload for a data app. Used as the context for `fdc3.open` /
+ * `ViewData` (seed or replace-in-place), parallel to `fdc3.data.tabularData`. Distinct from
+ * AG-UI assistant text on the chat PrivateChannel.
+ */
+export interface Markdown {
+  /**
+   * Optional instance this payload came from or should replace.
+   */
+  instanceId?: string;
+  /**
+   * Document body as CommonMark / GFM markdown.
+   */
+  markdown: string;
+  /**
+   * Human-readable title for the surface.
+   */
+  title?: string;
+  type: 'fdc3.data.markdown';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * @experimental Tabular payload (columns + rows) for a data app. A common IntentResult of
+ * `GetData` when the offer’s `contextType` is `fdc3.data.tabularData` (other offers may
+ * return other FDC3 context types). Also used as the context for `fdc3.open` / `ViewData`
+ * (seed or replace-in-place). Optionally embeds a standard `fdc3.chart` when the consumer
+ * should display the same data as a chart. Prefer targeted intents over user-channel
+ * broadcast.
+ */
+export interface TabularData {
+  /**
+   * Optional embedded [`fdc3.chart`](https://fdc3.finos.org/docs/next/context/Chart) context.
+   * When present, the consumer MAY render this tabular payload as a chart using the chart’s
+   * style / range / instruments (and `otherConfig`) rather than as a plain table. The
+   * authoritative cell data remains in `columns` / `rows`.
+   */
+  chart?: ChartObject;
+  /**
+   * Column names for the table.
+   */
+  columns: string[];
+  /**
+   * Optional instance this payload came from or should replace.
+   */
+  instanceId?: string;
+  /**
+   * Row values. Each row is an array of cell values aligned with `columns`.
+   */
+  rows: Array<any[]>;
+  /**
+   * Human-readable title for the surface.
+   */
+  title?: string;
+  type: 'fdc3.data.tabularData';
+  id?: { [key: string]: any };
+  name?: string;
+  [property: string]: any;
+}
+
+/**
+ * Optional embedded [`fdc3.chart`](https://fdc3.finos.org/docs/next/context/Chart) context.
+ * When present, the consumer MAY render this tabular payload as a chart using the chart’s
+ * style / range / instruments (and `otherConfig`) rather than as a plain table. The
+ * authoritative cell data remains in `columns` / `rows`.
+ *
+ * A context type representing details of a Chart, which may be used to request plotting of
+ * a particular chart or to otherwise share details of its composition, such as:
+ *
+ * - A list of instruments for comparison
+ * - The time period to plot the chart over
+ * - The style of chart (line, bar, mountain, candle etc.)
+ * - Other settings such as indicators to calculate, or data representing drawings and
+ * annotations.
+ *
+ * In addition to handling requests to plot charts, a charting application may use this type
+ * to output a representation of what it is currently displaying so that it can be recorded
+ * by another application.
+ */
+export interface ChartObject {
+  /**
+   * An array of instrument contexts whose data should be plotted.
+   */
+  instruments: InstrumentElement[];
+  /**
+   * It is common for charts to support other configuration, such as indicators, annotations
+   * etc., which do not have standardized formats, but may be included in the `otherConfig`
+   * array as context objects.
+   */
+  otherConfig?: ContextElement[];
+  /**
+   * The time range that should be plotted
+   */
+  range?: TimeRangeObject;
+  /**
+   * The type of chart that should be plotted
+   */
+  style?: ChartStyle;
+  type: 'fdc3.chart';
+  id?: { [key: string]: any };
+  name?: string;
   [property: string]: any;
 }
 
@@ -2242,6 +3032,86 @@ export class Convert {
     return JSON.stringify(uncast(value, r('Action')), null, 2);
   }
 
+  public static toAgentQuery(json: string): AgentQuery {
+    return cast(JSON.parse(json), r('AgentQuery'));
+  }
+
+  public static agentQueryToJson(value: AgentQuery): string {
+    return JSON.stringify(uncast(value, r('AgentQuery')), null, 2);
+  }
+
+  public static toAGUIEvent(json: string): AGUIEvent {
+    return cast(JSON.parse(json), r('AGUIEvent'));
+  }
+
+  public static aGUIEventToJson(value: AGUIEvent): string {
+    return JSON.stringify(uncast(value, r('AGUIEvent')), null, 2);
+  }
+
+  public static toAGUIRun(json: string): AGUIRun {
+    return cast(JSON.parse(json), r('AGUIRun'));
+  }
+
+  public static aGUIRunToJson(value: AGUIRun): string {
+    return JSON.stringify(uncast(value, r('AGUIRun')), null, 2);
+  }
+
+  public static toApproval(json: string): Approval {
+    return cast(JSON.parse(json), r('Approval'));
+  }
+
+  public static approvalToJson(value: Approval): string {
+    return JSON.stringify(uncast(value, r('Approval')), null, 2);
+  }
+
+  public static toAppDirectory(json: string): AppDirectory {
+    return cast(JSON.parse(json), r('AppDirectory'));
+  }
+
+  public static appDirectoryToJson(value: AppDirectory): string {
+    return JSON.stringify(uncast(value, r('AppDirectory')), null, 2);
+  }
+
+  public static toAppDirectoryRecord(json: string): AppDirectoryRecord {
+    return cast(JSON.parse(json), r('AppDirectoryRecord'));
+  }
+
+  public static appDirectoryRecordToJson(value: AppDirectoryRecord): string {
+    return JSON.stringify(uncast(value, r('AppDirectoryRecord')), null, 2);
+  }
+
+  public static toContextSchema(json: string): ContextSchema {
+    return cast(JSON.parse(json), r('ContextSchema'));
+  }
+
+  public static contextSchemaToJson(value: ContextSchema): string {
+    return JSON.stringify(uncast(value, r('ContextSchema')), null, 2);
+  }
+
+  public static toContextTypeList(json: string): ContextTypeList {
+    return cast(JSON.parse(json), r('ContextTypeList'));
+  }
+
+  public static contextTypeListToJson(value: ContextTypeList): string {
+    return JSON.stringify(uncast(value, r('ContextTypeList')), null, 2);
+  }
+
+  public static toIntentList(json: string): IntentList {
+    return cast(JSON.parse(json), r('IntentList'));
+  }
+
+  public static intentListToJson(value: IntentList): string {
+    return JSON.stringify(uncast(value, r('IntentList')), null, 2);
+  }
+
+  public static toCapabilityRequest(json: string): CapabilityRequest {
+    return cast(JSON.parse(json), r('CapabilityRequest'));
+  }
+
+  public static capabilityRequestToJson(value: CapabilityRequest): string {
+    return JSON.stringify(uncast(value, r('CapabilityRequest')), null, 2);
+  }
+
   public static toChart(json: string): Chart {
     return cast(JSON.parse(json), r('Chart'));
   }
@@ -2320,6 +3190,46 @@ export class Convert {
 
   public static currencyToJson(value: Currency): string {
     return JSON.stringify(uncast(value, r('Currency')), null, 2);
+  }
+
+  public static toAppOffer(json: string): AppOffer {
+    return cast(JSON.parse(json), r('AppOffer'));
+  }
+
+  public static appOfferToJson(value: AppOffer): string {
+    return JSON.stringify(uncast(value, r('AppOffer')), null, 2);
+  }
+
+  public static toDataRequest(json: string): DataRequest {
+    return cast(JSON.parse(json), r('DataRequest'));
+  }
+
+  public static dataRequestToJson(value: DataRequest): string {
+    return JSON.stringify(uncast(value, r('DataRequest')), null, 2);
+  }
+
+  public static toFile(json: string): File {
+    return cast(JSON.parse(json), r('File'));
+  }
+
+  public static fileToJson(value: File): string {
+    return JSON.stringify(uncast(value, r('File')), null, 2);
+  }
+
+  public static toMarkdown(json: string): Markdown {
+    return cast(JSON.parse(json), r('Markdown'));
+  }
+
+  public static markdownToJson(value: Markdown): string {
+    return JSON.stringify(uncast(value, r('Markdown')), null, 2);
+  }
+
+  public static toTabularData(json: string): TabularData {
+    return cast(JSON.parse(json), r('TabularData'));
+  }
+
+  public static tabularDataToJson(value: TabularData): string {
+    return JSON.stringify(uncast(value, r('TabularData')), null, 2);
   }
 
   public static toEmail(json: string): Email {
@@ -2712,6 +3622,160 @@ const typeMap: any = {
     ],
     'any'
   ),
+  AgentQuery: o(
+    [
+      { json: 'fileIds', js: 'fileIds', typ: u(undefined, a('')) },
+      { json: 'model', js: 'model', typ: u(undefined, '') },
+      { json: 'text', js: 'text', typ: u(undefined, u(null, '')) },
+      { json: 'threadId', js: 'threadId', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: r('AgentQueryType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  AGUIEvent: o(
+    [
+      { json: 'event', js: 'event', typ: m('any') },
+      { json: 'seq', js: 'seq', typ: 0 },
+      { json: 'type', js: 'type', typ: r('AGUIEventType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  AGUIRun: o(
+    [
+      { json: 'input', js: 'input', typ: m('any') },
+      { json: 'type', js: 'type', typ: r('AGUIRunType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  Approval: o(
+    [
+      { json: 'decisionReason', js: 'decisionReason', typ: u(undefined, '') },
+      { json: 'expiresAt', js: 'expiresAt', typ: u(undefined, Date) },
+      { json: 'id', js: 'id', typ: r('ApprovalIdentifiers') },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+      { json: 'reason', js: 'reason', typ: u(undefined, '') },
+      { json: 'status', js: 'status', typ: u(undefined, r('Status')) },
+      { json: 'subject', js: 'subject', typ: r('ActionObject') },
+      { json: 'type', js: 'type', typ: r('ApprovalType') },
+      { json: 'updatedAt', js: 'updatedAt', typ: u(undefined, Date) },
+    ],
+    'any'
+  ),
+  ApprovalIdentifiers: o(
+    [
+      { json: 'approvalId', js: 'approvalId', typ: u(undefined, '') },
+      { json: 'requestId', js: 'requestId', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  ActionObject: o(
+    [
+      { json: 'action', js: 'action', typ: u(undefined, r('ActionType')) },
+      { json: 'app', js: 'app', typ: u(undefined, r('AppIdentifier')) },
+      { json: 'channelId', js: 'channelId', typ: u(undefined, '') },
+      { json: 'context', js: 'context', typ: r('ContextElement') },
+      { json: 'intent', js: 'intent', typ: u(undefined, '') },
+      { json: 'title', js: 'title', typ: '' },
+      { json: 'type', js: 'type', typ: r('ActionTypeEnum') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  AppDirectory: o(
+    [
+      { json: 'apps', js: 'apps', typ: a(r('App')) },
+      { json: 'type', js: 'type', typ: r('AppDirectoryType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  App: o(
+    [
+      { json: 'appId', js: 'appId', typ: '' },
+      { json: 'description', js: 'description', typ: u(undefined, '') },
+      { json: 'title', js: 'title', typ: u(undefined, '') },
+    ],
+    false
+  ),
+  AppDirectoryRecord: o(
+    [
+      { json: 'appId', js: 'appId', typ: '' },
+      { json: 'error', js: 'error', typ: u(undefined, '') },
+      { json: 'record', js: 'record', typ: u(undefined, m('any')) },
+      { json: 'type', js: 'type', typ: r('AppDirectoryRecordType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  ContextSchema: o(
+    [
+      { json: 'contextType', js: 'contextType', typ: '' },
+      { json: 'error', js: 'error', typ: u(undefined, '') },
+      { json: 'schema', js: 'schema', typ: u(undefined, m('any')) },
+      { json: 'schemaUrl', js: 'schemaUrl', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: r('ContextSchemaType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  ContextTypeList: o(
+    [
+      { json: 'contextTypes', js: 'contextTypes', typ: a(r('CapabilityContextTypeEntry')) },
+      { json: 'type', js: 'type', typ: r('ContextTypeListType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  CapabilityContextTypeEntry: o(
+    [
+      { json: 'contextType', js: 'contextType', typ: '' },
+      { json: 'description', js: 'description', typ: u(undefined, '') },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+      { json: 'schemaUrl', js: 'schemaUrl', typ: u(undefined, '') },
+    ],
+    false
+  ),
+  IntentList: o(
+    [
+      { json: 'intents', js: 'intents', typ: a(r('CapabilityIntentEntry')) },
+      { json: 'type', js: 'type', typ: r('IntentListType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  CapabilityIntentEntry: o(
+    [
+      { json: 'contexts', js: 'contexts', typ: u(undefined, a('')) },
+      { json: 'displayName', js: 'displayName', typ: u(undefined, '') },
+      { json: 'name', js: 'name', typ: '' },
+      { json: 'purpose', js: 'purpose', typ: '' },
+      { json: 'resultType', js: 'resultType', typ: u(undefined, '') },
+    ],
+    false
+  ),
+  CapabilityRequest: o(
+    [
+      { json: 'appId', js: 'appId', typ: u(undefined, '') },
+      { json: 'capability', js: 'capability', typ: r('Capability') },
+      { json: 'contextType', js: 'contextType', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: r('CapabilityRequestType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
   Chart: o(
     [
       { json: 'instruments', js: 'instruments', typ: a(r('InstrumentElement')) },
@@ -2982,6 +4046,112 @@ const typeMap: any = {
     'any'
   ),
   CurrencyID: o([{ json: 'CURRENCY_ISOCODE', js: 'CURRENCY_ISOCODE', typ: u(undefined, '') }], 'any'),
+  AppOffer: o(
+    [
+      { json: 'contextType', js: 'contextType', typ: '' },
+      { json: 'displayMetadata', js: 'displayMetadata', typ: r('OfferDisplayMetadata') },
+      { json: 'id', js: 'id', typ: r('OfferIdentifiers') },
+      { json: 'metadata', js: 'metadata', typ: u(undefined, r('DublinCoreMetadata')) },
+      { json: 'schemaUrl', js: 'schemaUrl', typ: '' },
+      { json: 'source', js: 'source', typ: r('Source') },
+      { json: 'type', js: 'type', typ: r('AppOfferType') },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  OfferDisplayMetadata: o(
+    [
+      { json: 'color', js: 'color', typ: u(undefined, '') },
+      { json: 'glyph', js: 'glyph', typ: u(undefined, '') },
+      { json: 'name', js: 'name', typ: '' },
+    ],
+    false
+  ),
+  OfferIdentifiers: o([{ json: 'dataId', js: 'dataId', typ: '' }], 'any'),
+  DublinCoreMetadata: o(
+    [
+      { json: 'contributor', js: 'contributor', typ: u(undefined, '') },
+      { json: 'coverage', js: 'coverage', typ: u(undefined, '') },
+      { json: 'creator', js: 'creator', typ: u(undefined, '') },
+      { json: 'date', js: 'date', typ: u(undefined, Date) },
+      { json: 'description', js: 'description', typ: u(undefined, '') },
+      { json: 'format', js: 'format', typ: u(undefined, '') },
+      { json: 'identifier', js: 'identifier', typ: u(undefined, '') },
+      { json: 'language', js: 'language', typ: u(undefined, '') },
+      { json: 'publisher', js: 'publisher', typ: u(undefined, '') },
+      { json: 'relation', js: 'relation', typ: u(undefined, '') },
+      { json: 'rights', js: 'rights', typ: u(undefined, '') },
+      { json: 'source', js: 'source', typ: u(undefined, '') },
+      { json: 'subject', js: 'subject', typ: u(undefined, '') },
+      { json: 'title', js: 'title', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: u(undefined, '') },
+    ],
+    false
+  ),
+  Source: o(
+    [
+      { json: 'appId', js: 'appId', typ: '' },
+      { json: 'instanceId', js: 'instanceId', typ: '' },
+    ],
+    false
+  ),
+  DataRequest: o(
+    [
+      { json: 'id', js: 'id', typ: r('RequestIdentifier') },
+      { json: 'type', js: 'type', typ: r('DataRequestType') },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  RequestIdentifier: o([{ json: 'dataId', js: 'dataId', typ: '' }], 'any'),
+  File: o(
+    [
+      { json: 'content_b64', js: 'content_b64', typ: u(undefined, '') },
+      { json: 'format', js: 'format', typ: r('Format') },
+      { json: 'id', js: 'id', typ: r('ID') },
+      { json: 'name', js: 'name', typ: '' },
+      { json: 'type', js: 'type', typ: r('FileType') },
+      { json: 'url', js: 'url', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  ID: o([{ json: 'fileId', js: 'fileId', typ: '' }], ''),
+  Markdown: o(
+    [
+      { json: 'instanceId', js: 'instanceId', typ: u(undefined, '') },
+      { json: 'markdown', js: 'markdown', typ: '' },
+      { json: 'title', js: 'title', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: r('MarkdownType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  TabularData: o(
+    [
+      { json: 'chart', js: 'chart', typ: u(undefined, r('ChartObject')) },
+      { json: 'columns', js: 'columns', typ: a('') },
+      { json: 'instanceId', js: 'instanceId', typ: u(undefined, '') },
+      { json: 'rows', js: 'rows', typ: a(a('any')) },
+      { json: 'title', js: 'title', typ: u(undefined, '') },
+      { json: 'type', js: 'type', typ: r('TabularDataType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
+  ChartObject: o(
+    [
+      { json: 'instruments', js: 'instruments', typ: a(r('InstrumentElement')) },
+      { json: 'otherConfig', js: 'otherConfig', typ: u(undefined, a(r('ContextElement'))) },
+      { json: 'range', js: 'range', typ: u(undefined, r('TimeRangeObject')) },
+      { json: 'style', js: 'style', typ: u(undefined, r('ChartStyle')) },
+      { json: 'type', js: 'type', typ: r('ChartType') },
+      { json: 'id', js: 'id', typ: u(undefined, m('any')) },
+      { json: 'name', js: 'name', typ: u(undefined, '') },
+    ],
+    'any'
+  ),
   Email: o(
     [
       { json: 'recipients', js: 'recipients', typ: r('EmailRecipients') },
@@ -3363,6 +4533,18 @@ const typeMap: any = {
   ),
   ActionType: ['broadcast', 'raiseIntent'],
   ActionTypeEnum: ['fdc3.action'],
+  AgentQueryType: ['fdc3.ai.agentQuery'],
+  AGUIEventType: ['fdc3.ai.agui.event'],
+  AGUIRunType: ['fdc3.ai.agui.run'],
+  Status: ['approved', 'cancelled', 'expired', 'pending', 'rejected'],
+  ApprovalType: ['fdc3.approval'],
+  AppDirectoryType: ['fdc3.capability.appDirectory'],
+  AppDirectoryRecordType: ['fdc3.capability.appDirectoryRecord'],
+  ContextSchemaType: ['fdc3.capability.contextSchema'],
+  ContextTypeListType: ['fdc3.capability.contextTypeList'],
+  IntentListType: ['fdc3.capability.intentList'],
+  Capability: ['appDirectoryRecord', 'apps', 'contextSchema', 'contextTypes', 'intents'],
+  CapabilityRequestType: ['fdc3.capability.request'],
   FactSetType: [
     'commodity',
     'commodityIndex',
@@ -3407,6 +4589,12 @@ const typeMap: any = {
   ChatSearchCriteriaType: ['fdc3.chat.searchCriteria'],
   CountryType: ['fdc3.country'],
   CurrencyType: ['fdc3.currency'],
+  AppOfferType: ['fdc3.data.appOffer'],
+  DataRequestType: ['fdc3.data.dataRequest'],
+  Format: ['docx', 'html', 'md', 'pdf', 'txt'],
+  FileType: ['fdc3.data.file'],
+  MarkdownType: ['fdc3.data.markdown'],
+  TabularDataType: ['fdc3.data.tabularData'],
   EmailRecipientsType: ['fdc3.contact', 'fdc3.contactList'],
   EmailType: ['fdc3.email'],
   FileAttachmentType: ['fdc3.fileAttachment'],

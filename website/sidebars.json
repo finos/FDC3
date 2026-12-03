@@ -5,6 +5,12 @@
       "why-fdc3",
       "fdc3-charter"
     ],
+    "Proposed Extensions": [
+      "proposals/fdc3-ai",
+      "proposals/fdc3-data",
+      "proposals/fdc3-capability",
+      "proposals/fdc3-approval"
+    ],
     "FDC3 Standard": [
       "fdc3-standard",
       "fdc3-compliance",
@@ -67,17 +73,27 @@
         "label": "Intents Part",
         "items": [
           "intents/spec",
+          "intents/ref/AskAgent",
+          "intents/ref/CancelApproval",
           "intents/ref/CreateInteraction",
           "intents/ref/CreateOrUpdateProfile",
+          "intents/ref/GetApproval",
+          "intents/ref/GetCapabilities",
+          "intents/ref/GetData",
           "intents/ref/GetUser",
+          "intents/ref/QueryData",
+          "intents/ref/ReviewApproval",
           "intents/ref/SendChatMessage",
           "intents/ref/StartCall",
           "intents/ref/StartChat",
           "intents/ref/StartEmail",
+          "intents/ref/UpdateApproval",
           "intents/ref/ViewAnalysis",
+          "intents/ref/ViewApproval",
           "intents/ref/ViewChart",
           "intents/ref/ViewChat",
           "intents/ref/ViewContact",
+          "intents/ref/ViewData",
           "intents/ref/ViewHoldings",
           "intents/ref/ViewInstrument",
           "intents/ref/ViewInteractions",
@@ -95,6 +111,7 @@
         "items": [
           "context/spec",
           "context/ref/Action",
+          "context/ref/Approval",
           "context/ref/Chart",
           "context/ref/Contact",
           "context/ref/ContactList",
@@ -121,12 +138,44 @@
           "context/ref/Valuation",
           {
             "type": "category",
+            "label": "Ai",
+            "items": [
+              "context/ref/ai/AG-UIEvent",
+              "context/ref/ai/AG-UIRun",
+              "context/ref/ai/AgentQuery"
+            ]
+          },
+          {
+            "type": "category",
+            "label": "Capability",
+            "items": [
+              "context/ref/capability/AppDirectory",
+              "context/ref/capability/AppDirectoryRecord",
+              "context/ref/capability/CapabilityRequest",
+              "context/ref/capability/ContextSchema",
+              "context/ref/capability/ContextTypeList",
+              "context/ref/capability/IntentList"
+            ]
+          },
+          {
+            "type": "category",
             "label": "Chat",
             "items": [
               "context/ref/chat/ChatInitSettings",
               "context/ref/chat/ChatMessage",
               "context/ref/chat/ChatRoom",
               "context/ref/chat/ChatSearchCriteria"
+            ]
+          },
+          {
+            "type": "category",
+            "label": "Data",
+            "items": [
+              "context/ref/data/AppOffer",
+              "context/ref/data/DataRequest",
+              "context/ref/data/File",
+              "context/ref/data/Markdown",
+              "context/ref/data/TabularData"
             ]
           },
           {

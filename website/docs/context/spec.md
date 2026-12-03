@@ -354,6 +354,23 @@ The following are [`@experimental`](/docs/fdc3-compliance#experimental-features)
 - [`fdc3.product`](ref/Product) ([schema](pathname:///schemas/next/context/product.schema.json))
 - [`fdc3.trade`](ref/Trade) ([schema](pathname:///schemas/next/context/trade.schema.json))
 - [`fdc3.tradeList`](ref/TradeList) ([schema](pathname:///schemas/next/context/tradeList.schema.json))
+- [`fdc3.approval`](ref/Approval) ([schema](pathname:///schemas/next/context/approval.schema.json))
+- [`fdc3.ai.agentQuery`](ref/ai/AgentQuery) ([schema](pathname:///schemas/next/context/ai.agentQuery.schema.json))
+- [`fdc3.ai.agui.run`](ref/ai/AG-UIRun) ([schema](pathname:///schemas/next/context/ai.agui.run.schema.json))
+- [`fdc3.ai.agui.event`](ref/ai/AG-UIEvent) ([schema](pathname:///schemas/next/context/ai.agui.event.schema.json))
+- [`fdc3.data.appOffer`](ref/data/AppOffer) ([schema](pathname:///schemas/next/context/data.appOffer.schema.json))
+- [`fdc3.data.dataRequest`](ref/data/DataRequest) ([schema](pathname:///schemas/next/context/data.dataRequest.schema.json))
+- [`fdc3.data.file`](ref/data/File) ([schema](pathname:///schemas/next/context/data.file.schema.json))
+- [`fdc3.data.markdown`](ref/data/Markdown) ([schema](pathname:///schemas/next/context/data.markdown.schema.json))
+- [`fdc3.data.tabularData`](ref/data/TabularData) ([schema](pathname:///schemas/next/context/data.tabularData.schema.json))
+- [`fdc3.capability.request`](ref/capability/CapabilityRequest) ([schema](pathname:///schemas/next/context/capability.request.schema.json))
+- [`fdc3.capability.appDirectory`](ref/capability/AppDirectory) ([schema](pathname:///schemas/next/context/capability.appDirectory.schema.json))
+- [`fdc3.capability.appDirectoryRecord`](ref/capability/AppDirectoryRecord) ([schema](pathname:///schemas/next/context/capability.appDirectoryRecord.schema.json))
+- [`fdc3.capability.intentList`](ref/capability/IntentList) ([schema](pathname:///schemas/next/context/capability.intentList.schema.json))
+- [`fdc3.capability.contextTypeList`](ref/capability/ContextTypeList) ([schema](pathname:///schemas/next/context/capability.contextTypeList.schema.json))
+- [`fdc3.capability.contextSchema`](ref/capability/ContextSchema) ([schema](pathname:///schemas/next/context/capability.contextSchema.schema.json))
+
+Proposed extension overviews for these types: [fdc3.ai](../proposals/fdc3-ai), [fdc3.data](../proposals/fdc3-data), [fdc3.capability](../proposals/fdc3-capability), [fdc3.approval](../proposals/fdc3-approval).
 
 ### Examples
 
