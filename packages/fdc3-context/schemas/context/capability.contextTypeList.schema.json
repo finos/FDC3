@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fdc3.finos.org/schemas/next/context/capability.contextTypeList.schema.json",
+  "type": "object",
+  "title": "Context Type List",
+  "description": "@experimental IntentResult of `GetCapabilities` when raised with `fdc3.capability.request` and `capability: \"contextTypes\"`. Catalog of context types (`contextType`, optional `name` / `description` / schema URL) known in this environment.",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fdc3.capability.contextTypeList"
+        },
+        "contextTypes": {
+          "type": "array",
+          "title": "Context types",
+          "items": {
+            "type": "object",
+            "properties": {
+              "contextType": {
+                "type": "string",
+                "title": "Context type",
+                "description": "FDC3 context `type` string, e.g. `fdc3.instrument` or `fdc3.data.markdown`."
+              },
+              "schemaUrl": {
+                "type": "string",
+                "format": "uri",
+                "title": "Schema URL",
+                "description": "Optional absolute URI of the JSON Schema that defines this type."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Optional user-visible label (typically the JSON Schema title)."
+              },
+              "description": {
+                "type": "string",
+                "title": "Description",
+                "description": "Optional short explanation of the type (typically the JSON Schema description)."
+              }
+            },
+            "required": [
+              "contextType"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "type",
+        "contextTypes"
+      ]
+    },
+    {
+      "$ref": "context.schema.json#/definitions/BaseContext"
+    }
+  ],
+  "examples": [
+    {
+      "type": "fdc3.capability.contextTypeList",
+      "contextTypes": [
+        {
+          "contextType": "fdc3.instrument",
+          "schemaUrl": "https://fdc3.finos.org/schemas/next/context/instrument.schema.json"
+        },
+        {
+          "contextType": "fdc3.data.markdown",
+          "name": "Markdown",
+          "description": "Markdown payload for a data app. Used as the context for fdc3.open / ViewData."
+        },
+        {
+          "contextType": "fdc3.ai.agui.run"
+        }
+      ]
+    }
+  ]
+}

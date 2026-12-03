@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fdc3.finos.org/schemas/next/context/capability.appDirectoryRecord.schema.json",
+  "type": "object",
+  "title": "App Directory Record",
+  "description": "@experimental IntentResult of `GetCapabilities` when raised with `fdc3.capability.request` and `capability: \"appDirectoryRecord\"`. Embeds one FDC3 App Directory `Application` record (imported from the App Directory specification), or an error when `appId` is unknown.",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fdc3.capability.appDirectoryRecord"
+        },
+        "appId": {
+          "type": "string",
+          "title": "App id",
+          "description": "Echo of the requested App Directory `appId`."
+        },
+        "record": {
+          "title": "Application",
+          "description": "Full FDC3 App Directory `Application` record (`appId`, `title`, `type`, `details`, optional `interop`, `hostManifests`, …) as defined by https://fdc3.finos.org/schemas/next/appd.schema.json#/components/schemas/Application (not redefined here).",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "error": {
+          "type": "string",
+          "title": "Error",
+          "description": "Present when no App Directory record was found; `record` is omitted."
+        }
+      },
+      "required": [
+        "type",
+        "appId"
+      ]
+    },
+    {
+      "$ref": "context.schema.json#/definitions/BaseContext"
+    }
+  ],
+  "examples": [
+    {
+      "type": "fdc3.capability.appDirectoryRecord",
+      "appId": "aipa-capability",
+      "record": {
+        "appId": "aipa-capability",
+        "name": "AIPA Capability",
+        "title": "AIPA Capability",
+        "description": "Handles GetCapabilities for fdc3.capability.request.",
+        "type": "web",
+        "details": {
+          "url": "http://localhost:4109/"
+        }
+      }
+    },
+    {
+      "type": "fdc3.capability.appDirectoryRecord",
+      "appId": "unknown.app",
+      "error": "No App Directory record for appId unknown.app"
+    }
+  ]
+}
