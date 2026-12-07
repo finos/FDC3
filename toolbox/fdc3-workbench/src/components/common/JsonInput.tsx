@@ -101,6 +101,9 @@ export const JsonInput: React.FC<JsonInputProps> = (props: JsonInputProps) => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    let editor: JSONEditor | undefined;
+
     (async () => {
       const options: JSONEditorOptions = { ...initialSettings };
 
@@ -130,13 +133,20 @@ export const JsonInput: React.FC<JsonInputProps> = (props: JsonInputProps) => {
         }
 
         const JsonEditorCtor = await loadJsonEditor();
-        const editor = new JsonEditorCtor(container.current, options, props.json);
+        // Strict Mode can clean up this effect while the editor or schema is loading.
+        if (cancelled || !container.current) {
+          return;
+        }
+        editor = new JsonEditorCtor(container.current, options, props.json);
 
         setJsoneditor(editor);
       }
     })();
 
-    return jsoneditor?.destroy;
+    return () => {
+      cancelled = true;
+      editor?.destroy();
+    };
   }, []);
 
   useEffect(() => {
