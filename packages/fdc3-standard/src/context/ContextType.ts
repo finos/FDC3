@@ -35,6 +35,21 @@ export type StandardContextType =
  * @see https://fdc3.finos.org/docs/context/spec#standard-context-types
  */
 export type ExperimentalContextType =
+  | 'fdc3.ai.agentQuery'
+  | 'fdc3.ai.agui.event'
+  | 'fdc3.ai.agui.run'
+  | 'fdc3.approval'
+  | 'fdc3.capability.appDirectory'
+  | 'fdc3.capability.appDirectoryRecord'
+  | 'fdc3.capability.contextSchema'
+  | 'fdc3.capability.contextTypeList'
+  | 'fdc3.capability.intentList'
+  | 'fdc3.capability.request'
+  | 'fdc3.data.appOffer'
+  | 'fdc3.data.dataRequest'
+  | 'fdc3.data.file'
+  | 'fdc3.data.markdown'
+  | 'fdc3.data.tabularData'
   | 'fdc3.order'
   | 'fdc3.orderList'
   | 'fdc3.product'
@@ -90,4 +105,19 @@ export enum ContextTypes {
   SecuritySymmetricKeyResponse = 'fdc3.security.symmetricKeyResponse',
   SecurityEncryptedContext = 'fdc3.security.encryptedContext',
   Payment = 'fdc3.payment',
+  AiAgentQuery = 'fdc3.ai.agentQuery',
+  AiAguiEvent = 'fdc3.ai.agui.event',
+  AiAguiRun = 'fdc3.ai.agui.run',
+  Approval = 'fdc3.approval',
+  CapabilityAppDirectory = 'fdc3.capability.appDirectory',
+  CapabilityAppDirectoryRecord = 'fdc3.capability.appDirectoryRecord',
+  CapabilityContextSchema = 'fdc3.capability.contextSchema',
+  CapabilityContextTypeList = 'fdc3.capability.contextTypeList',
+  CapabilityIntentList = 'fdc3.capability.intentList',
+  CapabilityRequest = 'fdc3.capability.request',
+  DataAppOffer = 'fdc3.data.appOffer',
+  DataDataRequest = 'fdc3.data.dataRequest',
+  DataFile = 'fdc3.data.file',
+  DataMarkdown = 'fdc3.data.markdown',
+  DataTabularData = 'fdc3.data.tabularData',
 }

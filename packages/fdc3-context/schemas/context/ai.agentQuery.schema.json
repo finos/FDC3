@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fdc3.finos.org/schemas/next/context/ai.agentQuery.schema.json",
+  "type": "object",
+  "title": "Agent Query",
+  "description": "@experimental AskAgent bootstrap (FDC3). Opens a session; IntentResult is a PrivateChannel. Not an AG-UI type — conversation turns after ready use fdc3.ai.agui.run / agui.event. Optional text may seed the first turn; otherwise the first utterance is sent later as agui.run.",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fdc3.ai.agentQuery"
+        },
+        "threadId": {
+          "type": "string",
+          "title": "Thread ID hint",
+          "description": "Optional client-suggested thread id; harness may ignore and issue its own in ready."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "Text",
+          "description": "Optional user utterance for this turn. Null/omitted for session-start only."
+        },
+        "model": {
+          "type": "string",
+          "title": "Model",
+          "description": "Optional model id hint (e.g. openai:gpt-4o)."
+        },
+        "fileIds": {
+          "type": "array",
+          "title": "File IDs",
+          "description": "References to `fdc3.data.file` ids already delivered on this session (PrivateChannel). Omit to use all staged session files. Do not embed file bytes here.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "$ref": "context.schema.json#/definitions/BaseContext"
+    }
+  ],
+  "examples": [
+    {
+      "type": "fdc3.ai.agentQuery"
+    },
+    {
+      "type": "fdc3.ai.agentQuery",
+      "text": "Compare AAPL vs MSFT revenue",
+      "model": "openai:gpt-4o"
+    },
+    {
+      "type": "fdc3.ai.agentQuery",
+      "text": "Summarise the attached memo",
+      "fileIds": [
+        "file-1"
+      ]
+    }
+  ]
+}

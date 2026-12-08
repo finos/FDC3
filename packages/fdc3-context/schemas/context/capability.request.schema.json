@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fdc3.finos.org/schemas/next/context/capability.request.schema.json",
+  "type": "object",
+  "title": "Capability Request",
+  "description": "@experimental Context raised with intent `GetCapabilities`. The `capability` enum selects which catalog slice to return as the IntentResult. When `capability` is `contextSchema`, `contextType` is required. When `capability` is `appDirectoryRecord`, `appId` is required.",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fdc3.capability.request"
+        },
+        "capability": {
+          "type": "string",
+          "title": "Capability",
+          "description": "Which catalog slice to return: `apps` → `fdc3.capability.appDirectory`; `intents` → `fdc3.capability.intentList`; `contextTypes` → `fdc3.capability.contextTypeList`; `contextSchema` → `fdc3.capability.contextSchema` (requires `contextType`); `appDirectoryRecord` → `fdc3.capability.appDirectoryRecord` (requires `appId`).",
+          "enum": [
+            "apps",
+            "intents",
+            "contextTypes",
+            "contextSchema",
+            "appDirectoryRecord"
+          ]
+        },
+        "contextType": {
+          "type": "string",
+          "title": "Context type",
+          "description": "Required when `capability` is `contextSchema`. FDC3 context `type` string whose JSON Schema should be returned, e.g. `fdc3.instrument` or `fdc3.data.markdown`."
+        },
+        "appId": {
+          "type": "string",
+          "title": "App id",
+          "description": "Required when `capability` is `appDirectoryRecord`. FDC3 App Directory `appId` whose full record should be returned."
+        }
+      },
+      "required": ["type", "capability"]
+    },
+    {
+      "$ref": "context.schema.json#/definitions/BaseContext"
+    }
+  ],
+  "examples": [
+    {
+      "type": "fdc3.capability.request",
+      "capability": "apps"
+    },
+    {
+      "type": "fdc3.capability.request",
+      "capability": "intents"
+    },
+    {
+      "type": "fdc3.capability.request",
+      "capability": "contextTypes"
+    },
+    {
+      "type": "fdc3.capability.request",
+      "capability": "contextSchema",
+      "contextType": "fdc3.data.markdown"
+    },
+    {
+      "type": "fdc3.capability.request",
+      "capability": "appDirectoryRecord",
+      "appId": "aipa-capability"
+    }
+  ]
+}
