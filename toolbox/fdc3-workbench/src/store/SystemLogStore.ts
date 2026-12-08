@@ -15,6 +15,7 @@ export type logMessagesName =
   | 'leaveChannel'
   | 'broadcast'
   | 'appBroadcast'
+  | 'clearContext'
   | 'raiseIntent'
   | 'raiseIntentForContext'
   | 'addContextListener'
