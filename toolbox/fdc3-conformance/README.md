@@ -109,7 +109,7 @@ and run the CI script from the repository root:
 ```sh
 npm run build
 npx playwright install chromium
-npm run test:ci --workspace fdc3-conformance
+npm run test:ci --workspace @finos/fdc3-conformance
 ```
 
 Playwright starts the conformance app and reference Desktop Agent, launches the

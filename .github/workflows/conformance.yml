@@ -55,7 +55,7 @@ jobs:
         run: npm run build
 
       - name: Run automated conformance tests
-        run: npm run test:ci --workspace fdc3-conformance
+        run: npm run test:ci --workspace @finos/fdc3-conformance
 
       - name: Upload conformance report
         if: ${{ !cancelled() }}
