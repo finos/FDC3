@@ -70,6 +70,7 @@
     "pixelmatch": "^6.0.0",
     "prettier": "3.9.10",
     "rimraf": "^6.0.1",
+    "skills-npm": "^4.0.0",
     "syncpack": "^15.3.2",
     "tsx": "^4.23.13",
     "typescript": "^5.6.3",
