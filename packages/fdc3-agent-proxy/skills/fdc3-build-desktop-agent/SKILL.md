@@ -12,13 +12,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3-agent-proxy'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # Building a Desktop Agent on `@finos/fdc3-agent-proxy`
 
 This skill ships inside the `@finos/fdc3-agent-proxy` package tarball and describes the API of the version it
-ships with — `3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record of which version that is:
+ships with — `3.0.0`. The `metadata.fdc3-package-version` above is the record of which version that is:
 when the monorepo bumps the shared version, this file has to be reviewed, and the `fdc3-version-bump` skill's
 `scripts/check-skill-versions.mjs` is what reports it as stale.
 

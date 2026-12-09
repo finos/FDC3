@@ -15,13 +15,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3-context'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # Using the context types in `@finos/fdc3-context`
 
 This skill ships inside the `@finos/fdc3-context` package tarball and describes the API of the version it ships
-with — `3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record of which version that is: when the
+with — `3.0.0`. The `metadata.fdc3-package-version` above is the record of which version that is: when the
 monorepo bumps the shared version, this file has to be reviewed, and the `fdc3-version-bump` skill's
 `scripts/check-skill-versions.mjs` is what reports it as stale.
 

@@ -72,7 +72,7 @@ that fixes it.
 ## 2. Know which workspace you are changing
 
 The root `package.json` lists fourteen workspaces. Ten are published to npm and share one version
-(`3.0.0-beta.1` at the time of writing); four are private developer tools.
+(`3.0.0` at the time of writing); four are private developer tools.
 
 | Workspace path                       | npm package                | Role                                                         |
 | ------------------------------------ | -------------------------- | ------------------------------------------------------------ |

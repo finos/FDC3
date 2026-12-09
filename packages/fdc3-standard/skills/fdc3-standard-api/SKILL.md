@@ -14,13 +14,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3-standard'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # The FDC3 API interfaces in `@finos/fdc3-standard`
 
 This skill ships inside the `@finos/fdc3-standard` package tarball and describes the API of the version it
-ships with — `3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record of which version that
+ships with — `3.0.0`. The `metadata.fdc3-package-version` above is the record of which version that
 is: when the monorepo bumps the shared version, this file has to be reviewed, and the `fdc3-version-bump`
 skill's `scripts/check-skill-versions.mjs` is what reports it as stale. Everything below is drawn from the
 sources in this repository, not from general knowledge of FDC3; where the published documentation and the

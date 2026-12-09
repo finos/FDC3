@@ -15,13 +15,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3-schema'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # The FDC3 wire protocol in `@finos/fdc3-schema`
 
 This skill ships inside the `@finos/fdc3-schema` package tarball and describes the message types of
-the version it ships with — `3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record
+the version it ships with — `3.0.0`. The `metadata.fdc3-package-version` above is the record
 of which version that is: when the monorepo bumps the shared version, this file has to be reviewed,
 and the `fdc3-version-bump` skill's `scripts/check-skill-versions.mjs` is what reports it as stale.
 
@@ -201,7 +201,7 @@ The two are deliberately separate: `@finos/fdc3-standard` does **not** depend on
 An application depends only on the API package and never imports a wire type. A component that sits
 _behind_ the API — translating `DesktopAgent` calls into messages — needs both, and
 `packages/fdc3-agent-proxy/package.json` is the working example: it depends on `@finos/fdc3-schema`
-("3.0.0-beta.1") _and_ `@finos/fdc3-standard` ("3.0.0-beta.1"). The roll-up `@finos/fdc3` package
+("3.0.0") _and_ `@finos/fdc3-standard` ("3.0.0"). The roll-up `@finos/fdc3` package
 depends on all of `fdc3-context`, `fdc3-get-agent`, `fdc3-schema` and `fdc3-standard`, which is why the
 documentation's tip that you can `import { BrowserTypes } from "@finos/fdc3"` is true — it is a
 re-export of this package, not a separate copy. All four are pinned to the same version.

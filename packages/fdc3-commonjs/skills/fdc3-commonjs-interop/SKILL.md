@@ -13,13 +13,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3-commonjs'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # Consuming FDC3 through `@finos/fdc3-commonjs`
 
 This skill ships inside the `@finos/fdc3-commonjs` package tarball and describes the version it ships
-with — `3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record of which version that
+with — `3.0.0`. The `metadata.fdc3-package-version` above is the record of which version that
 is: when the monorepo bumps the shared version, this file has to be reviewed, and the
 `fdc3-version-bump` skill's `scripts/check-skill-versions.mjs` is what reports it as stale.
 
@@ -77,7 +77,7 @@ Two properties of the config matter to a consumer:
 
 The runtime output options (`rollup.config.mjs:16-23`) are `format: 'cjs'`, `exports: 'named'`,
 `esModule: false`, `freeze: false`, `sourcemap: true`. Because the whole bundle is generated from
-`src/index.ts`, which re-exports exactly one dependency pinned at `3.0.0-beta.1`, this package tracks
+`src/index.ts`, which re-exports exactly one dependency pinned at `3.0.0`, this package tracks
 `@finos/fdc3` exactly and **cannot be a different version**: the inline copy is built from the same
 source the ESM package ships. A version bump has to move both the `@finos/fdc3` pin and this
 package's own `version` together, or the bundle and the declared dependency disagree.
@@ -176,7 +176,7 @@ proxy, the connection machinery — because it is one file.
 
 ### The cost of installing both packages
 
-`@finos/fdc3-commonjs` declares `@finos/fdc3` as a **dependency** (pinned `3.0.0-beta.1`,
+`@finos/fdc3-commonjs` declares `@finos/fdc3` as a **dependency** (pinned `3.0.0`,
 `packages/fdc3-commonjs/package.json:28-30`), so installing this package installs `@finos/fdc3` too,
 because the build's declaration pass needs it. An application that installs _both_ packages therefore holds the API twice: once as
 the ESM `@finos/fdc3` package (for any ESM entry) and once inlined inside `dist/index.cjs` (for the

@@ -13,13 +13,13 @@ description: >-
 license: Apache-2.0
 metadata:
   fdc3-package: '@finos/fdc3'
-  fdc3-package-version: '3.0.0-beta.1'
+  fdc3-package-version: '3.0.0'
 ---
 
 # Integrating an application with `@finos/fdc3`
 
 This skill ships inside the `@finos/fdc3` package tarball and describes the API of the version it ships with —
-`3.0.0-beta.1`. The `metadata.fdc3-package-version` above is the record of which version that is: when the
+`3.0.0`. The `metadata.fdc3-package-version` above is the record of which version that is: when the
 monorepo bumps the shared version, this file has to be reviewed, and the `fdc3-version-bump` skill's
 `scripts/check-skill-versions.mjs` is what reports it as stale.
 
@@ -125,7 +125,7 @@ Rejection is a JS `Error` whose message is taken from `AgentError`:
 An application MUST NOT assume an agent exists. Handling `AgentNotFound` is the difference between an app that
 degrades gracefully in a plain browser and one that throws on load.
 
-## The API surface in 3.0.0-beta.1
+## The API surface in 3.0.0
 
 Grouped as `packages/fdc3-standard/src/api/DesktopAgent.ts` declares it:
 
