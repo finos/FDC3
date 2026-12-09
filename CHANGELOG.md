@@ -6,9 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [v3.0.1] - 2026-12-09
+
 ### Added
 
 * Added a dependency review check on pull requests that blocks new high/critical vulnerabilities in runtime dependencies, and a `scripts/cve` toolset (with `npm run test:cve`) behind the CVE scanning workflow. ([#2339](https://github.com/finos/FDC3/pull/2339))
+* Publishing `@finos/fdc3-conformance` to npm, and adding script to include prior versions of the conformance framework on the website. ([#2265](https://github.com/finos/FDC3/pull/2265))
 
 ### Changed
 
@@ -60,7 +63,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * Added an optional `fdc3Version` semver range to App Directory application records, and updated the FDC3 for Web reference implementation to filter records for compatibility with the Desktop Agent's FDC3 version. ([#1965](https://github.com/finos/FDC3/pull/1965))
 * Added versioned snapshots of the `fdc3-conformance` runner to the website. When a documentation version is cut, the built conformance runner is copied to `static/toolbox/<version>/fdc3-conformance` and the runner UI displays the fixed two-digit FDC3 version, mirroring the existing versioned schema hosting. The live, unversioned snapshot at `static/toolbox/fdc3-conformance` continues to display `next`. Documented where each snapshot and its App Directory are hosted in the conformance Overview. ([#2233](https://github.com/finos/FDC3/pull/2233))
 * Added a separate, path-filtered Playwright contribution check that runs all non-manual conformance tests against the FDC3 for Web reference Desktop Agent, with manual and reusable workflow entry points. ([#2045](https://github.com/finos/FDC3/issues/2045))
-* Publishing `@finos/fdc3-conformance` to npm, and adding script to include prior versions of the conformance framework on the website. ([#2265](https://github.com/finos/FDC3/pull/2265))
 
 ### Changed
 
