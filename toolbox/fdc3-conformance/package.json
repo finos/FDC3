@@ -1,5 +1,5 @@
 {
-  "name": "fdc3-conformance",
+  "name": "@finos/fdc3-conformance",
   "version": "3.0.1",
   "type": "module",
   "homepage": "https://fdc3.finos.org",
