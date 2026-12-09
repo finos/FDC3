@@ -6,8 +6,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write     # required for npm provenance
-  packages: write     # required for GitHub Packages publish
 
 jobs:
   build_and_pack:
@@ -96,6 +94,9 @@ jobs:
     name: Publish to npmjs.org
     runs-on: ubuntu-latest
     needs: build_and_pack
+    permissions:
+      contents: read
+      id-token: write   # required for npm provenance / trusted publishing
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
@@ -141,6 +142,9 @@ jobs:
     name: Publish to GitHub Packages
     runs-on: ubuntu-latest
     needs: build_and_pack
+    permissions:
+      contents: read
+      packages: write   # required for GitHub Packages publish
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
