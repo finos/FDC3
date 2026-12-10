@@ -44,7 +44,6 @@ const filePaths = [
 ];
 
 const oldUrl = 'https://fdc3.finos.org';
-const oldUrlPattern = new RegExp(oldUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
 let sawAnyFile = false;
 
 for (const filePath of filePaths) {
@@ -56,7 +55,7 @@ for (const filePath of filePaths) {
 
   sawAnyFile = true;
   const content = fs.readFileSync(filePath, 'utf8');
-  const newContent = content.replace(oldUrlPattern, baseUrl);
+  const newContent = content.split(oldUrl).join(baseUrl);
 
   if (content !== newContent) {
     fs.writeFileSync(filePath, newContent, 'utf8');
