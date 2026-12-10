@@ -2,6 +2,8 @@ import { MessageHandler } from '../BasicFDC3Server.js';
 import { AppRegistration, InstanceID, ServerContext } from '../ServerContext.js';
 import { AppIdentifier, ChannelError, DisplayMetadata, PrivateChannelEventTypes } from '@finos/fdc3-standard';
 import { successResponse, errorResponse, FullAppIdentifier } from './support.js';
+import { Directory } from '../directory/DirectoryInterface.js';
+import { allowsSelfDelivery } from '../directory/BasicDirectory.js';
 import {
   AddContextListenerRequest,
   AddEventListenerRequest,
@@ -93,7 +95,10 @@ export class BroadcastHandler implements MessageHandler {
   private readonly state: ChannelState[] = [];
   private readonly currentChannel: { [instanceId: string]: ChannelState } = {};
 
-  constructor(initialChannelState: ChannelState[]) {
+  constructor(
+    initialChannelState: ChannelState[],
+    private readonly directory?: Directory
+  ) {
     this.state = initialChannelState;
   }
 
@@ -513,10 +518,6 @@ export class BroadcastHandler implements MessageHandler {
       return r.channelId == null && ucId == arg0.payload.channelId;
     };
 
-    // Unless the broadcasting app opted in (via getAgent's receiveOwnBroadcasts),
-    // its own broadcasts are not delivered back to it.
-    const receiveOwnBroadcasts = sc.getInstanceDetails(from.instanceId)?.receiveOwnBroadcasts ?? false;
-
     const matchesContextType = (r: ContextListenerRegistration) => {
       // null = all types, string = single type match, string[] = array match
       if (r.contextType == null) {
@@ -528,13 +529,22 @@ export class BroadcastHandler implements MessageHandler {
       return r.contextType == arg0.payload.context.type;
     };
 
+    // Unless the broadcasting app opted in via interop.selfDelivery in its AppD record,
+    // its own broadcasts are not delivered back to it. Private Channels are never affected.
+    const channel = this.getChannelById(arg0.payload.channelId);
+    const broadcaster = this.directory?.retrieveAppsById(from.appId)[0];
+    const selfDelivery =
+      (channel?.type == ChannelType.user &&
+        allowsSelfDelivery(broadcaster, 'userChannels', arg0.payload.context.type)) ||
+      (channel?.type == ChannelType.app && allowsSelfDelivery(broadcaster, 'appChannels', channel.id));
+
     const matchingListeners = this.contextListeners
       // Deliver the message to apps listening to the right channel
       .filter(r => matchesExactChannel(r) || matchesUserChannel(r))
       // Deliver the message to apps with matching context type listeners
       .filter(r => matchesContextType(r))
       // Don't deliver messages back to the broadcasting app (unless it opted in)
-      .filter(r => receiveOwnBroadcasts || r.instanceId !== from.instanceId);
+      .filter(r => selfDelivery || r.instanceId !== from.instanceId);
 
     const matchingApps: FullAppIdentifier[] = matchingListeners
       .map(r => {

@@ -1,6 +1,7 @@
 import { MessageHandler } from '../BasicFDC3Server.js';
 import { AppRegistration, InstanceID, ServerContext, State } from '../ServerContext.js';
 import { Directory, DirectoryIntent } from '../directory/DirectoryInterface.js';
+import { allowsSelfDelivery } from '../directory/BasicDirectory.js';
 import { Context } from '@finos/fdc3-context';
 import { AppIntent, ResolveError, AppIdentifier, AppProvidableContextMetadata } from '@finos/fdc3-standard';
 import {
@@ -493,13 +494,6 @@ export class IntentHandler implements MessageHandler {
 
   async raiseIntentToAnyApp(arg0: IntentRequest[], sc: ServerContext<AppRegistration>): Promise<void> {
     const connectedApps = await sc.getConnectedApps();
-    // Unless the raising app opted in (via getAgent's resolveOwnIntents), its own
-    // instance is not considered when resolving an intent that it raised. Other
-    // instances of the same app remain eligible.
-    const raiser = arg0[0].from;
-    const raiserResolvesOwnIntents = raiser.instanceId
-      ? (sc.getInstanceDetails(raiser.instanceId)?.resolveOwnIntents ?? false)
-      : false;
     const matchingIntents = arg0.flatMap(i => this.directory.retrieveIntents(i.context.type, i.intent, undefined));
     const matchingRegistrations = arg0.flatMap(i =>
       this.registrations.filter(
@@ -513,6 +507,12 @@ export class IntentHandler implements MessageHandler {
 
     const allIntents = this.directory.retrieveAllIntents();
 
+    // Unless the raising app opted in via interop.selfDelivery in its AppD record, its
+    // own instance is not considered when resolving an intent that it raised. Other
+    // instances of the same app remain eligible.
+    const raiser = arg0[0].from;
+    const raiserApp = this.directory.retrieveAppsById(raiser.appId)[0];
+
     const appIntents: AppIntent[] = uniqueIntentNames
       .map(i => {
         const directoryAppsWithIntent = matchingIntents.filter(mi => mi.intentName == i).map(mi => mi.appId);
@@ -522,8 +522,9 @@ export class IntentHandler implements MessageHandler {
           .map(listener => ({ appId: listener.appId, instanceId: listener.instanceId, state: State.Connected }))
           .filter(appRegistration => allIntents.every(intent => intent.appId !== appRegistration.appId)); // filter out apps that have intents registered in the directory
 
+        const selfDelivery = allowsSelfDelivery(raiserApp, 'intents', i);
         const runningApps: AppRegistration[] = [...runningDirectoryApps, ...appRegistrations].filter(
-          app => raiserResolvesOwnIntents || app.instanceId !== raiser.instanceId
+          app => selfDelivery || app.instanceId !== raiser.instanceId
         );
 
         return {
@@ -538,10 +539,9 @@ export class IntentHandler implements MessageHandler {
             }),
           ],
         };
-        // Drop any intent left with no resolvers (e.g. because the only handler was
-        // the raising instance, which was excluded above), so the caller receives a
-        // NoAppsFound error rather than an empty resolution.
       })
+      // Drop any intent left with no resolvers (e.g. because the only handler was the
+      // raising instance), so the caller receives NoAppsFound rather than an empty resolution.
       .filter(appIntent => appIntent.apps.length > 0);
 
     const narrowedAppIntents = await this.narrowIntents(arg0[0].from, appIntents, arg0[0].context, sc);

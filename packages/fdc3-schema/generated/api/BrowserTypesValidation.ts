@@ -2047,8 +2047,6 @@ const typeMap: any = {
       { json: 'identityUrl', js: 'identityUrl', typ: '' },
       { json: 'instanceId', js: 'instanceId', typ: u(undefined, '') },
       { json: 'instanceUuid', js: 'instanceUuid', typ: u(undefined, '') },
-      { json: 'receiveOwnBroadcasts', js: 'receiveOwnBroadcasts', typ: u(undefined, true) },
-      { json: 'resolveOwnIntents', js: 'resolveOwnIntents', typ: u(undefined, true) },
     ],
     false
   ),
