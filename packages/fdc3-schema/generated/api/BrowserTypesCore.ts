@@ -3380,13 +3380,17 @@ export interface IntentResultRequest {
 
 /**
  * The message payload typically contains the arguments to FDC3 API functions.
+ *
+ * Sent instead of a result when the intent handler throws an error, returns a rejected
+ * promise, or does not return a valid result. The Desktop Agent forwards the error to the
+ * raising app via raiseIntentResultResponse.
  */
 export interface IntentResultRequestPayload {
   /**
    * The eventUuid value of the intentEvent that the result being sent relates to.
    */
   intentEventUuid: string;
-  intentResult: IntentResult;
+  intentResult?: IntentResult;
   /**
    * Optional app-provided metadata returned by the intent handler alongside a context result
    * (i.e. when the handler returns a ContextWithMetadata object). The Desktop Agent will
@@ -3398,7 +3402,10 @@ export interface IntentResultRequestPayload {
    * The requestUuid value of the raiseIntentRequest that the result being sent relates to.
    */
   raiseIntentRequestUuid: string;
+  error?: ResultError;
 }
+
+export type ResultError = 'IntentHandlerRejected' | 'NoResultReturned' | 'ApiTimeout';
 
 export interface IntentResult {
   context?: Context;

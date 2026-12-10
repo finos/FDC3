@@ -3,7 +3,7 @@ import { CustomWorld } from '../world/index.js';
 import { handleResolve } from '@finos/cucumber-testing-steps';
 import { parseAntiReplayClaims } from '@finos/fdc3-schema/test/parseAntiReplayClaims.js';
 import { Context } from '@finos/fdc3-context';
-import { ContextMetadata, ResolveError } from '@finos/fdc3-standard';
+import { ContextMetadata, ResolveError, ResultError } from '@finos/fdc3-standard';
 import { IntentEvent } from '@finos/fdc3-schema/dist/generated/api/BrowserTypes.js';
 
 Given('app {string}', (world: CustomWorld, appStr: string) => {
@@ -110,6 +110,12 @@ Given(
 Given('Raise Intent will throw a {string} error', (world: CustomWorld, error: ResolveError) => {
   world.messaging?.setIntentResult({
     error,
+  });
+});
+
+Given('Raise Intent returns a {string} result error', (world: CustomWorld, resultError: ResultError) => {
+  world.messaging?.setIntentResult({
+    resultError,
   });
 });
 
@@ -226,6 +232,24 @@ Given('{string} returns a void promise', (world: CustomWorld, intentHandlerName:
   world.props[intentHandlerName] = async () => {
     return null;
   };
+});
+
+Given('{string} returns a rejected promise', (world: CustomWorld, intentHandlerName: string) => {
+  world.props[intentHandlerName] = () => Promise.reject(new Error('handler failed'));
+});
+
+Given('{string} throws an error', (world: CustomWorld, intentHandlerName: string) => {
+  world.props[intentHandlerName] = () => {
+    throw new Error('handler failed');
+  };
+});
+
+Given('{string} returns a non-promise value', (world: CustomWorld, intentHandlerName: string) => {
+  world.props[intentHandlerName] = () => ({ type: 'fdc3.returned-intent' });
+});
+
+Given('{string} resolves to {string}', (world: CustomWorld, intentHandlerName: string, value: string) => {
+  world.props[intentHandlerName] = async () => JSON.parse(value);
 });
 
 Given(

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* Added `IntentResultRequestErrorPayload` to the `intentResultRequest` DACP message, so that the agent-proxy of an app whose intent handler fails can report a `ResultError` to the Desktop Agent in place of a result. ([#2271](https://github.com/finos/FDC3/issues/2271))
+
 ### Changed
 
 ### Removed
@@ -20,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * Disabled the `actions/setup-node` package manager cache in the Publish To NPM workflow, so a shared GitHub Actions cache cannot be restored into jobs that build and publish release artifacts.
 * Set `persist-credentials: false` on `actions/checkout` steps in the GitHub workflows, so the `GITHUB_TOKEN` is not left in `.git/config` for later steps.
 * Replaced the regular expression in the conformance URL replacement script with a literal string replacement, removing an unescaped-hostname pattern flagged by code scanning.
+* `IntentResolution.getResult()` and `getResultMetadata()` now reject with `IntentHandlerRejected` when the intent handler throws or rejects, and with `NoResultReturned` when it returns a non-promise value or resolves to something other than a `Context`, a `Channel` or void. Previously the agent-proxy sent no result, leaving the raising app waiting, and ignored errors in `raiseIntentResultResponse`. `fdc3-web-impl` now forwards these errors to the raising app. ([#2271](https://github.com/finos/FDC3/issues/2271))
 
 ## [npm v3.0.1](https://github.com/finos/FDC3/compare/v3.0..v3.0.1) - 2026-12-09
 

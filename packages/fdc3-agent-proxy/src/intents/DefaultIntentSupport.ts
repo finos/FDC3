@@ -140,19 +140,23 @@ export class DefaultIntentSupport implements IntentSupport {
     request: RaiseIntentRequest | RaiseIntentForContextRequest,
     source: AppIdentifier
   ): { result: Promise<IntentResolutionResult>; resultMetadata: Promise<ContextMetadata> } {
-    let resolveMetadata!: (m: ContextMetadata) => void;
-    const resultMetadata = new Promise<ContextMetadata>(resolve => {
-      resolveMetadata = resolve;
+    const response = this.messaging.waitFor<RaiseIntentResultResponse>(
+      m => m.type == 'raiseIntentResultResponse' && m.meta.requestUuid == request.meta.requestUuid
+    );
+
+    const checkedResponse = response.then(rp => {
+      if (rp.payload.error) {
+        throw new Error(rp.payload.error);
+      }
+      return rp;
     });
 
-    const result = this.messaging
-      .waitFor<RaiseIntentResultResponse>(
-        m => m.type == 'raiseIntentResultResponse' && m.meta.requestUuid == request.meta.requestUuid
-      )
-      .then(async rp => {
-        resolveMetadata(extractResultMetadata(rp, source));
-        return convertIntentResult(rp, this.messaging, this.messageExchangeTimeout);
-      });
+    const result = checkedResponse.then(rp => convertIntentResult(rp, this.messaging, this.messageExchangeTimeout));
+    const resultMetadata = checkedResponse.then(rp => extractResultMetadata(rp, source));
+
+    // Apps may never call getResult() or getResultMetadata(); don't report their rejection as unhandled.
+    result.catch(() => {});
+    resultMetadata.catch(() => {});
 
     return { result, resultMetadata };
   }

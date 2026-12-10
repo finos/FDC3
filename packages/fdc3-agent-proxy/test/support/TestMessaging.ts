@@ -1,4 +1,4 @@
-import { AppIdentifier, ContextMetadata, ResolveError } from '@finos/fdc3-standard';
+import { AppIdentifier, ContextMetadata, ResolveError, ResultError } from '@finos/fdc3-standard';
 import { Context } from '@finos/fdc3-context';
 import { v4 as uuidv4 } from 'uuid';
 import { AbstractMessaging } from '../../src/messaging/AbstractMessaging.js';
@@ -45,6 +45,8 @@ export interface PossibleIntentResult {
   context?: Context;
   channel?: Channel;
   error?: ResolveError;
+  /** The intent resolves, but its result is this error (e.g. the handler rejected). */
+  resultError?: ResultError;
   timeout?: boolean;
   resultMetadata?: ContextMetadata;
 }

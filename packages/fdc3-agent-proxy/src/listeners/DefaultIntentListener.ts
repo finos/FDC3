@@ -5,6 +5,7 @@ import {
   AppIdentifier,
   AppProvidableContextMetadata,
   ContextWithMetadata,
+  ResultError,
 } from '@finos/fdc3-standard';
 import { Context } from '@finos/fdc3-context';
 import { Messaging } from '../Messaging.js';
@@ -17,6 +18,7 @@ import {
   //RaiseIntentResponse,
 } from '@finos/fdc3-schema/dist/generated/api/BrowserTypes.js';
 import { v4 } from 'uuid';
+import { Logger } from '../util/Logger.js';
 
 export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIntentListenerRequest> {
   constructor(
@@ -53,62 +55,77 @@ export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIn
   }
 
   action(m: IntentEvent): void {
-    const done = this.handler(m.payload.context, {
-      source: m.payload.metadata?.source as AppIdentifier,
-      timestamp: m.payload.metadata?.timestamp ?? m.meta.timestamp,
-      traceId: m.payload.metadata?.traceId ?? v4(),
-      signature: m.payload.metadata?.signature,
-      custom: m.payload.metadata?.custom,
-      antiReplay: m.payload.metadata?.antiReplay,
-    });
+    let done: Promise<IntentResult | ContextWithMetadata> | void;
+    try {
+      done = this.handler(m.payload.context, {
+        source: m.payload.metadata?.source as AppIdentifier,
+        timestamp: m.payload.metadata?.timestamp ?? m.meta.timestamp,
+        traceId: m.payload.metadata?.traceId ?? v4(),
+        signature: m.payload.metadata?.signature,
+        custom: m.payload.metadata?.custom,
+        antiReplay: m.payload.metadata?.antiReplay,
+      });
+    } catch (e) {
+      Logger.error(`Intent handler for ${this.intent} threw an error`, e);
+      this.sendIntentResult(m, { error: ResultError.IntentHandlerRejected });
+      return;
+    }
 
     this.handleIntentResult(done, m);
   }
 
-  private intentResultRequestMessage(
-    ir: IntentResolutionResult,
-    appMetadata: AppProvidableContextMetadata | undefined,
-    m: IntentEvent
-  ): IntentResultRequest {
-    const out: IntentResultRequest = {
+  private sendIntentResult(
+    m: IntentEvent,
+    outcome: Pick<IntentResultRequest['payload'], 'intentResult' | 'metadata' | 'error'>
+  ): Promise<IntentResultResponse> {
+    const request: IntentResultRequest = {
       type: 'intentResultRequest',
       meta: {
         requestUuid: m.meta.eventUuid,
         timestamp: new Date(),
       },
       payload: {
-        intentResult: convertIntentResult(ir),
         intentEventUuid: m.meta.eventUuid,
         raiseIntentRequestUuid: m.payload.raiseIntentRequestUuid,
-        ...(appMetadata !== undefined && { metadata: appMetadata }),
+        ...outcome,
       },
     };
 
-    return out;
+    return this.messaging.exchange<IntentResultResponse>(request, 'intentResultResponse', this.messageExchangeTimeout);
   }
 
-  private handleIntentResult(done: Promise<IntentResult | ContextWithMetadata> | void, m: IntentEvent) {
+  private async handleIntentResult(done: unknown, m: IntentEvent) {
     if (done == null) {
-      return this.messaging.exchange<IntentResultResponse>(
-        this.intentResultRequestMessage(undefined, undefined, m),
-        'intentResultResponse',
-        this.messageExchangeTimeout
-      );
-    } else {
-      return done.then(raw => {
-        const { result, appMetadata } = unwrapIntentResult(raw);
-        return this.messaging.exchange<IntentResultResponse>(
-          this.intentResultRequestMessage(result, appMetadata, m),
-          'intentResultResponse',
-          this.messageExchangeTimeout
-        );
-      });
+      return this.sendIntentResult(m, { intentResult: {} });
     }
+    if (typeof (done as Promise<unknown>).then !== 'function') {
+      Logger.error(`Intent handler for ${this.intent} returned something other than a promise or void`, done);
+      return this.sendIntentResult(m, { error: ResultError.NoResultReturned });
+    }
+
+    let raw: unknown;
+    try {
+      raw = await done;
+    } catch (e) {
+      Logger.error(`Intent handler for ${this.intent} rejected`, e);
+      return this.sendIntentResult(m, { error: ResultError.IntentHandlerRejected });
+    }
+
+    const { result, appMetadata } = unwrapIntentResult(raw);
+    const intentResult = convertIntentResult(result);
+    if (intentResult == null) {
+      Logger.error(`Intent handler for ${this.intent} resolved to an invalid result`, raw);
+      return this.sendIntentResult(m, { error: ResultError.NoResultReturned });
+    }
+    return this.sendIntentResult(m, {
+      intentResult,
+      ...(appMetadata !== undefined && { metadata: appMetadata }),
+    });
   }
 }
 
-function unwrapIntentResult(raw: IntentResult): {
-  result: IntentResolutionResult;
+function unwrapIntentResult(raw: unknown): {
+  result: unknown;
   appMetadata: AppProvidableContextMetadata | undefined;
 } {
   if (raw && typeof raw === 'object' && 'context' in raw && 'metadata' in raw && !('type' in raw) && !('id' in raw)) {
@@ -116,14 +133,21 @@ function unwrapIntentResult(raw: IntentResult): {
     const cwm = raw as ContextWithMetadata;
     return { result: cwm.context, appMetadata: cwm.metadata };
   }
-  return { result: raw as IntentResolutionResult, appMetadata: undefined };
+  return { result: raw, appMetadata: undefined };
 }
 
-function convertIntentResult(intentResult: IntentResolutionResult): IntentResultRequest['payload']['intentResult'] {
-  if (!intentResult) {
-    //consider any falsy result to be void...
+/**
+ * Converts a handler's result to its wire format, or returns undefined when the result is not
+ * void, a Context or a Channel.
+ */
+function convertIntentResult(result: unknown): IntentResultRequest['payload']['intentResult'] {
+  if (result == null) {
     return {}; // void result
   }
+  if (typeof result !== 'object' || typeof (result as { type?: unknown }).type !== 'string') {
+    return undefined;
+  }
+  const intentResult = result as Exclude<IntentResolutionResult, void>;
   switch (intentResult.type) {
     case 'user':
     case 'app':

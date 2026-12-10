@@ -227,6 +227,24 @@ Please note this exchange (and the `IntentResolution.getResult()` API call) supp
 
 The `intentResultRequest` payload includes an optional `metadata` field of type `AppProvidableContextMetadata`. This is populated by the agent-proxy when the intent handler returns a [`ContextWithMetadata`](../ref/Types#contextwithmetadata) result, carrying the app-provided portion of the metadata (e.g. `traceId`, `signature`, `custom`). The Desktop Agent merges this with its own generated metadata and delivers the combined [`ContextMetadata`](../ref/Types#contextmetadata) to the raising app via the `resultMetadata` field of the `raiseIntentResultResponse`.
 
+If the intent handler does not produce a valid result, the agent-proxy MUST send an `intentResultRequest` with an `IntentResultRequestErrorPayload` in place of the result. Its `error` field carries a [`ResultError`](../ref/Errors#resulterror) value:
+
+- `IntentHandlerRejected` when the intent handler throws an error or returns a promise that rejects.
+- `NoResultReturned` when the intent handler returns something other than a promise or void, or its promise resolves to something other than a `Context`, a `Channel` or void.
+
+The Desktop Agent MUST forward the error to the raising app in the `error` field of the `raiseIntentResultResponse`, and the raising app's agent-proxy MUST reject the promises returned by `IntentResolution.getResult()` and `IntentResolution.getResultMetadata()` with it. The Desktop Agent still responds to the resolving app with an `intentResultResponse`:
+
+```mermaid
+sequenceDiagram
+    AppA ->> DesktopAgent: raiseIntentRequest
+    DesktopAgent ->> AppB: intentEvent
+    DesktopAgent ->> AppA: raiseIntentResponse
+    Note over AppB: intent handler rejects
+    AppB ->> DesktopAgent: intentResultRequest (error: IntentHandlerRejected)
+    DesktopAgent ->> AppB: intentResultResponse
+    DesktopAgent ->> AppA: raiseIntentResultResponse (error: IntentHandlerRejected)
+```
+
 Request and response for removing the intent listener ([`Listener.unsubscribe()`](../ref/Types#listener)):
 
 - [`intentListenerUnsubscribeRequest`](pathname:///schemas/next/api/intentListenerUnsubscribeRequest.schema.json)
