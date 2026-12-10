@@ -73,6 +73,46 @@ Feature: Intent Listeners
       | type                | payload.intentResult.channel | payload.intentResult.context |
       | intentResultRequest | {empty}                      | {empty}                      |
 
+  Scenario: Intent Listeners Report A Rejected Promise As IntentHandlerRejected
+    Given "resultHandler" returns a rejected promise
+    When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
+    And messaging receives "{intentMessageOne}"
+    Then messaging will have posts
+      | type                | payload.error         | payload.intentResult | matches_type        |
+      | intentResultRequest | IntentHandlerRejected | {empty}              | intentResultRequest |
+
+  Scenario: Intent Listeners Report A Thrown Error As IntentHandlerRejected
+    Given "resultHandler" throws an error
+    When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
+    And messaging receives "{intentMessageOne}"
+    Then messaging will have posts
+      | type                | payload.error         | payload.intentResult | matches_type        |
+      | intentResultRequest | IntentHandlerRejected | {empty}              | intentResultRequest |
+
+  Scenario: Intent Listeners Report A Non-Promise Return Value As NoResultReturned
+    Given "resultHandler" returns a non-promise value
+    When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
+    And messaging receives "{intentMessageOne}"
+    Then messaging will have posts
+      | type                | payload.error    | payload.intentResult | matches_type        |
+      | intentResultRequest | NoResultReturned | {empty}              | intentResultRequest |
+
+  Scenario: Intent Listeners Report A Promise Resolving To A Number As NoResultReturned
+    Given "resultHandler" resolves to "42"
+    When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
+    And messaging receives "{intentMessageOne}"
+    Then messaging will have posts
+      | type                | payload.error    | payload.intentResult | matches_type        |
+      | intentResultRequest | NoResultReturned | {empty}              | intentResultRequest |
+
+  Scenario: Intent Listeners Report A Promise Resolving To An Object Without A Type As NoResultReturned
+    Given "resultHandler" resolves to '{"name":"no type"}'
+    When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
+    And messaging receives "{intentMessageOne}"
+    Then messaging will have posts
+      | type                | payload.error    | payload.intentResult | matches_type        |
+      | intentResultRequest | NoResultReturned | {empty}              | intentResultRequest |
+
   Scenario: Adding a second unfiltered intent listener for the same intent throws a conflict
     Given "resultHandler" pipes intent to "intents"
     When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"

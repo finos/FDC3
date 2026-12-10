@@ -16,6 +16,21 @@ Feature: Intents Can Return Different Results
     When I call "{api}" with "raiseIntent" using arguments "OrderFood" and "{instrumentContext}"
     Then "{result}" is an error with message "TargetAppUnavailable"
 
+  Scenario: getResult rejects when the intent handler rejected
+    Given Raise Intent returns a "IntentHandlerRejected" result error
+    When I call "{api}" with "raiseIntent" using arguments "OrderFood" and "{instrumentContext}"
+    And I refer to "{result}" as "resolution"
+    And I call "{resolution}" with "getResult"
+    Then "{result}" is an error with message "IntentHandlerRejected"
+    When I call "{resolution}" with "getResultMetadata"
+    Then "{result}" is an error with message "IntentHandlerRejected"
+
+  Scenario: getResult rejects when the intent handler returned no valid result
+    Given Raise Intent returns a "NoResultReturned" result error
+    When I call "{api}" with "raiseIntent" using arguments "OrderFood" and "{instrumentContext}"
+    And I call "{result}" with "getResult"
+    Then "{result}" is an error with message "NoResultReturned"
+
   Scenario: void is returned in the result
     Given Raise Intent returns no result
     When I call "{api}" with "raiseIntent" using arguments "OrderFood" and "{instrumentContext}"

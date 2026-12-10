@@ -15,7 +15,14 @@
 					"$ref": "#/$defs/IntentResultRequestType"
 				},
 				"payload": {
-					"$ref": "#/$defs/IntentResultRequestPayload"
+					"oneOf": [
+						{
+							"$ref": "#/$defs/IntentResultRequestPayload"
+						},
+						{
+							"$ref": "#/$defs/IntentResultRequestErrorPayload"
+						}
+					]
 				},
 				"meta": true
 			},
@@ -51,6 +58,30 @@
 			},
 			"required": [
 				"intentEventUuid", "raiseIntentRequestUuid", "intentResult"
+			],
+			"additionalProperties": false
+		},
+		"IntentResultRequestErrorPayload": {
+			"title": "IntentResult Request Error Payload",
+			"type": "object",
+			"description": "Sent instead of a result when the intent handler throws an error, returns a rejected promise, or does not return a valid result. The Desktop Agent forwards the error to the raising app via raiseIntentResultResponse.",
+			"properties": {
+				"intentEventUuid": {
+					"title": "IntentEvent UUID",
+					"type": "string",
+					"description": "The eventUuid value of the intentEvent that the result being sent relates to."
+				},
+				"raiseIntentRequestUuid": {
+					"title": "raiseIntentRequest UUID",
+					"type": "string",
+					"description": "The requestUuid value of the raiseIntentRequest that the result being sent relates to."
+				},
+				"error": {
+					"$ref": "api.schema.json#/definitions/ResultError"
+				}
+			},
+			"required": [
+				"intentEventUuid", "raiseIntentRequestUuid", "error"
 			],
 			"additionalProperties": false
 		}
