@@ -3,6 +3,7 @@
  * Copyright FINOS FDC3 contributors - see NOTICE file
  */
 
+import { beforeAll, describe, expect, it } from 'vitest';
 import { Context } from '@finos/fdc3-context';
 import {
   AppIdentifier,
@@ -78,27 +79,35 @@ class CapturingDesktopAgent {
     intent: string;
     context: Context;
     app?: AppIdentifier;
+    newInstance?: boolean | null;
     metadata?: AppProvidableContextMetadata;
   };
-  lastRaiseForContext?: { context: Context; app?: AppIdentifier; metadata?: AppProvidableContextMetadata };
+  lastRaiseForContext?: {
+    context: Context;
+    app?: AppIdentifier;
+    newInstance?: boolean | null;
+    metadata?: AppProvidableContextMetadata;
+  };
   constructor(public nextResolution: IntentResolution) {}
 
   async raiseIntent(
     intent: string,
     context: Context,
     app?: AppIdentifier,
+    newInstance?: boolean | null,
     metadata?: AppProvidableContextMetadata
   ): Promise<IntentResolution> {
-    this.lastRaiseIntent = { intent, context, app, metadata };
+    this.lastRaiseIntent = { intent, context, app, newInstance, metadata };
     return this.nextResolution;
   }
 
   async raiseIntentForContext(
     context: Context,
     app?: AppIdentifier,
+    newInstance?: boolean | null,
     metadata?: AppProvidableContextMetadata
   ): Promise<IntentResolution> {
-    this.lastRaiseForContext = { context, app, metadata };
+    this.lastRaiseForContext = { context, app, newInstance, metadata };
     return this.nextResolution;
   }
 }

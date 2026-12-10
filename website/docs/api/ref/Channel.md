@@ -39,6 +39,7 @@ interface Channel {
   getCurrentContext(contextType?: string): Promise<Context|null>;
   getCurrentContextWithMetadata(contextType?: string): Promise<ContextWithMetadata|null>;
   addContextListener(contextType: string | null, handler: ContextHandler): Promise<Listener>;
+  addContextListener(contextTypes: string[], handler: ContextHandler): Promise<Listener>;
   clearContext(contextType?: string): Promise<void>;
   addEventListener(type: ChannelEventTypes  | null, handler: EventHandler): Promise<Listener>;
 }
@@ -53,9 +54,11 @@ interface IChannel: IIntentResult
     string Id { get; }
     ChannelType Type { get; }
     IDisplayMetadata? DisplayMetadata { get; }
-    Task Broadcast(IContext context);
+    Task Broadcast(IContext context, IAppProvidableContextMetadata? metadata = null);
     Task<IContext?> GetCurrentContext(string? contextType);
+    Task<IContextWithMetadata?> GetCurrentContextWithMetadata(string? contextType);
     Task<IListener> AddContextListener<T>(string? contextType, ContextHandler<T> handler) where T : IContext;
+    Task<IListener> AddContextListener<T>(string[] contextTypes, ContextHandler<T> handler) where T : IContext;
     Task ClearContext(string? contextType);
     Task<IListener> AddEventListener(string? eventType, Fdc3EventHandler handler);
 }
@@ -71,6 +74,7 @@ type IChannel interface {
     GetCurrentContext(contextType string) <-chan Result[IContext]
     GetCurrentContextWithMetadata(contextType string) <-chan Result[ContextWithMetadata]
     AddContextListener(contextType string, handler ContextHandler) <-chan Result[Listener]
+    AddContextListenerForTypes(contextTypes []string, handler ContextHandler) <-chan Result[Listener]
     ClearContext(contextType string) <-chan Result[any]
     AddEventListener(eventType *FDC3EventTypes, handler EventHandler) <-chan Result[Listener]
 }
@@ -90,7 +94,6 @@ const (
 	App     ChannelType = "app"
 	Private ChannelType = "private"
 	User    ChannelType = "user"
-	System  ChannelType = "system"
 )
 ```
 
@@ -165,8 +168,8 @@ public enum ChannelType
 type ChannelType string
 
 const (
+	User    ChannelType = "user"
 	App     ChannelType = "app"
-	System  ChannelType = "system"
 	Private ChannelType = "private"
 )
 ```
@@ -214,21 +217,35 @@ DisplayMetadata can be used to provide display hints for User Channels intended 
 <TabItem value="ts" label="TypeScript/JavaScript">
 
 ```ts
+// Single context type
 public addContextListener(contextType: string | null, handler: ContextHandler): Promise<Listener>;
+
+// Array of context types
+public addContextListener(contextTypes: string[], handler: ContextHandler): Promise<Listener>;
 ```
 
 </TabItem>
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
+// Single context type
 Task<IListener> AddContextListener<T>(string? contextType, ContextHandler<T> handler) where T : IContext;
+
+// Array of context types
+Task<IListener> AddContextListener<T>(string[] contextTypes, ContextHandler<T> handler) where T : IContext;
 ```
 
 </TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
+// Single context type
 func (ch *Channel) AddContextListener(contextType string, handler ContextHandler) <-chan Result[Listener]  { 
+  // Implementation here
+}
+
+// Array of context types
+func (ch *Channel) AddContextListenerForTypes(contextTypes []string, handler ContextHandler) <-chan Result[Listener]  { 
   // Implementation here
 }
 ```
@@ -237,6 +254,8 @@ func (ch *Channel) AddContextListener(contextType string, handler ContextHandler
 </Tabs>
 
 Adds a listener for incoming contexts of the specified _context type_ whenever a broadcast happens on this channel.
+
+Alternatively, you can pass an array of context types to listen for multiple specific types at once. The array MUST contain at least one item and every item MUST be a string. Empty arrays or arrays containing non-string elements, including `null`, MUST cause the returned Promise to reject with `ChannelError.InvalidArguments`. To receive all context types, pass `null` directly instead of including it in an array.
 
 If, when this function is called, the channel already contains context that would be passed to the listener it is NOT called or passed this context automatically (this behavior differs from that of the [`fdc3.addContextListener`](DesktopAgent#addcontextlistener) function). Apps wishing to access to the current context of the channel should instead call the [`getCurrentContext(contextType)`](#getcurrentcontext) function.
 
@@ -301,6 +320,59 @@ listenerResult := <-channel.AddContextListener("", func(contextInt IContext, con
 // later 
 if listenerResult.Value != nil {
 	listenerResult.Value.Unsubscribe()
+}
+```
+
+</TabItem>
+</Tabs>
+
+Add a listener for multiple specific context types:
+
+<Tabs groupId="lang">
+<TabItem value="ts" label="TypeScript/JavaScript">
+
+```ts
+// Listen for multiple specific context types
+const multiListener = await channel.addContextListener(
+  ['fdc3.instrument', 'fdc3.contact', 'fdc3.portfolio'], 
+  (context, metadata) => {
+    console.log(`Received ${context.type} from ${metadata?.source}`);
+  }
+);
+
+// later
+multiListener.unsubscribe();
+```
+
+</TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+IChannel channel;
+var multiListener = await channel.AddContextListener<IContext>(
+    new[] { "fdc3.instrument", "fdc3.contact", "fdc3.portfolio" },
+    (context, metadata) => {
+        System.Diagnostics.Debug.WriteLine($"Received {context.Type} from {metadata?.Source}");
+    }
+);
+
+// later
+multiListener.Unsubscribe();
+```
+
+</TabItem>
+<TabItem value="golang" label="Go">
+
+```go
+multiListenerResult := <-channel.AddContextListenerForTypes([]string{"fdc3.instrument", "fdc3.contact", "fdc3.portfolio"}, func(context IContext, contextMetadata *ContextMetadata) {
+    if contextMetadata != nil {
+        log.Printf("Received %v from %v", context, contextMetadata.Source)
+    }
+})
+
+// later
+if multiListenerResult.Value != nil {
+    multiListenerResult.Value.Unsubscribe()
 }
 ```
 
@@ -390,6 +462,15 @@ Task<IListener> AddEventListener(string? eventType, Fdc3EventHandler handler);
 ```
 
 </TabItem>
+<TabItem value="golang" label="Go">
+
+```go
+func (channel *Channel) AddEventListener(eventType *FDC3EventTypes, handler EventHandler) <-chan Result[Listener] {
+  // Implementation here
+}
+```
+
+</TabItem>
 </Tabs>
 
 Register a handler for events from the Channel. Whenever the handler function is called it will be passed an event object with details related to the event.
@@ -451,7 +532,7 @@ public broadcast(context: Context, metadata?: AppProvidableContextMetadata): Pro
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task Broadcast(IContext context);
+Task Broadcast(IContext context, IAppProvidableContextMetadata? metadata = null);
 ```
 
 </TabItem>
@@ -786,7 +867,7 @@ func (channel *Channel) ClearContext(contextType string) <-chan Result[any] {
 </Tabs>
 
 Used to clear the specified context type if provided, otherwise, clear all context types present in the channel. The Desktop Agent MUST update its internal representation of the context in the channel and ensure that subsequent calls to [`getCurrentContext`](#getcurrentcontext) and any new joiners to that channel (through [`joinUserChannel`](DesktopAgent#joinuserchannel) or [`addContextListener`](DesktopAgent#addcontextlistener)) will not receive anything for either the specified context type or the most recent context until new context has been broadcast to the channel.
-Desktop Agents MUST also immediately notify the apps that are listening to the `contextCleared` event for this channel. The event's `channelId` field MUST identify this channel. If a `contextType` parameter was provided, then the `contextType` field will be set to that type; otherwise, it will be `null`.
+Desktop Agents MUST also immediately notify the apps that are listening to the `contextCleared` event for this channel. The Desktop Agent MUST NOT deliver the resulting `contextCleared` event back to the app instance that called `clearContext`. The event's `channelId` field MUST identify this channel. If a `contextType` parameter was provided, then the `contextType` field will be set to that type; otherwise, it will be `null`.
 
 
 **Examples:**

@@ -1,6 +1,6 @@
 {
   "name": "@finos/fdc3-standard",
-  "version": "3.0.0-alpha.2",
+  "version": "3.0.1",
   "author": "Fintech Open Source Foundation (FINOS)",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -11,6 +11,7 @@
     "tag": "latest"
   },
   "license": "Apache-2.0",
+  "sideEffects": false,
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "files": [
@@ -32,11 +33,11 @@
     "printWidth": 120
   },
   "dependencies": {
-    "@finos/fdc3-context": "3.0.0-alpha.2"
+    "@finos/fdc3-context": "3.0.1"
   },
   "devDependencies": {
-    "@apidevtools/swagger-parser": "^12.1.0",
-    "jsdom": "^30.0.1",
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "jsdom": "^30.1.3",
     "jsonschema": "^1.4.0"
   },
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@finos/fdc3-context",
-  "version": "3.0.0-alpha.2",
+  "version": "3.0.1",
   "author": "Fintech Open Source Foundation (FINOS)",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -11,6 +11,7 @@
     "tag": "latest"
   },
   "license": "Apache-2.0",
+  "sideEffects": false,
   "type": "module",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
@@ -32,7 +33,7 @@
     "lint": "eslint generated/ --fix && npx prettier generated/ --write",
     "test": "npm run generate && tsc && vitest run",
     "test:watch": "vitest",
-    "typegen": "cd schemas && node ../s2tQuicktypeUtil.cjs context ../generated/context/ContextTypes.ts"
+    "typegen": "cd schemas && node ../s2tQuicktypeUtil.cjs ../../fdc3-schema/schemas/api/api.schema.json context ../generated/context/ContextTypes.ts"
   },
   "devDependencies": {
     "ajv": "^8.18.0",

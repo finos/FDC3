@@ -2,7 +2,9 @@ import {
   AppIdentifier,
   AppMetadata,
   AppProvidableContextMetadata,
+  ChannelError,
   ContextHandler,
+  ContextType,
   DesktopAgent,
   EventHandler,
   FDC3EventTypes,
@@ -91,14 +93,31 @@ export class DesktopAgentProxy implements DesktopAgent, Connectable {
     }
   }
 
-  addContextListener(contextType: string | null, handler: ContextHandler): Promise<Listener> {
-    if (typeof contextType !== 'string' && contextType !== null) {
-      throw new Error('Invalid arguments passed to addContextListener!');
-    }
+  addContextListener(contextType: ContextType | null, handler: ContextHandler): Promise<Listener>;
+  addContextListener(contextTypes: ContextType[], handler: ContextHandler): Promise<Listener>;
+  async addContextListener(
+    contextTypeOrTypes: ContextType | null | ContextType[],
+    handler: ContextHandler
+  ): Promise<Listener> {
     if (typeof handler !== 'function') {
-      throw new Error('Invalid arguments passed to addContextListener!');
+      throw new Error(ChannelError.InvalidArguments);
     }
-    return this.channels.addContextListener(handler, contextType);
+
+    if (Array.isArray(contextTypeOrTypes)) {
+      if (contextTypeOrTypes.length === 0) {
+        throw new Error(ChannelError.InvalidArguments);
+      }
+      if (!contextTypeOrTypes.every(t => typeof t === 'string')) {
+        throw new Error(ChannelError.InvalidArguments);
+      }
+      return this.channels.addContextListener(handler, contextTypeOrTypes);
+    }
+
+    if (typeof contextTypeOrTypes === 'string' || contextTypeOrTypes === null) {
+      return this.channels.addContextListener(handler, contextTypeOrTypes);
+    }
+
+    throw new Error(ChannelError.InvalidArguments);
   }
 
   getUserChannels() {
@@ -133,8 +152,14 @@ export class DesktopAgentProxy implements DesktopAgent, Connectable {
     return this.intents.findIntentsByContext(context);
   }
 
-  raiseIntent(intent: string, context: Context, app?: AppIdentifier | null, metadata?: AppProvidableContextMetadata) {
-    return this.intents.raiseIntent(intent, context, app ?? undefined, metadata);
+  raiseIntent(
+    intent: string,
+    context?: Context | null,
+    app?: AppIdentifier | null,
+    newInstance?: boolean | null,
+    metadata?: AppProvidableContextMetadata
+  ) {
+    return this.intents.raiseIntent(intent, context ?? undefined, app ?? undefined, newInstance, metadata);
   }
 
   addIntentListener(intent: string, handler: IntentHandler) {
@@ -148,9 +173,10 @@ export class DesktopAgentProxy implements DesktopAgent, Connectable {
   raiseIntentForContext(
     context: Context,
     app?: AppIdentifier | null,
+    newInstance?: boolean | null,
     metadata?: AppProvidableContextMetadata
   ): Promise<IntentResolution> {
-    return this.intents.raiseIntentForContext(context, app ?? undefined, metadata);
+    return this.intents.raiseIntentForContext(context, app ?? undefined, newInstance, metadata);
   }
 
   open(app: AppIdentifier, context?: Context | null, metadata?: AppProvidableContextMetadata) {

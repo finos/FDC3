@@ -34,8 +34,8 @@ interface DesktopAgent {
   // intents
   findIntent(intent: string, context?: Context, resultType?: string): Promise<AppIntent>;
   findIntentsByContext(context: Context, resultType?: string): Promise<Array<AppIntent>>;
-  raiseIntent(intent: string, context: Context, app?: AppIdentifier | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
-  raiseIntentForContext(context: Context, app?: AppIdentifier | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
+  raiseIntent(intent: string, context: Context, app?: AppIdentifier | null, newInstance?: boolean | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
+  raiseIntentForContext(context: Context, app?: AppIdentifier | null, newInstance?: boolean | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
   addIntentListener(intent: string, handler: IntentHandler): Promise<Listener>;
   addIntentListenerWithContext(intent: string, contextType: string | string[], handler: IntentHandler): Promise<Listener>;
 
@@ -64,20 +64,24 @@ interface DesktopAgent {
 interface IDesktopAgent
 {
     // Apps
-    Task<IAppIdentifier> Open(IAppIdentifier app, IContext? context = null);
+    Task<IAppIdentifier> Open(IAppIdentifier app, IContext? context = null, IAppProvidableContextMetadata? metadata = null);
+    Task Close();
     Task<IEnumerable<IAppIdentifier>> FindInstances(IAppIdentifier app);
     Task<IAppMetadata> GetAppMetadata(IAppIdentifier app);
 
     // Context
-    Task Broadcast(IContext context);
+    Task Broadcast(IContext context, IAppProvidableContextMetadata? metadata = null);
     Task<IListener> AddContextListener<T>(string? contextType, ContextHandler<T> handler) where T : IContext;
+    Task<IListener> AddContextListener<T>(string[] contextTypes, ContextHandler<T> handler) where T : IContext;
 
     // Intents
     Task<IAppIntent> FindIntent(string intent, IContext? context = null, string? resultType = null);
     Task<IEnumerable<IAppIntent>> FindIntentsByContext(IContext context, string? resultType = null);
-    Task<IIntentResolution> RaiseIntent(string intent, IContext context, IAppIdentifier? app = null);
-    Task<IIntentResolution> RaiseIntentForContext(IContext context, IAppIdentifier? app = null);
+    Task<IIntentResolution> RaiseIntent(string intent, IContext context, IAppIdentifier? app = null, bool? newInstance = null, IAppProvidableContextMetadata? metadata = null);
+    Task<IIntentResolution> RaiseIntentForContext(IContext context, IAppIdentifier? app = null, bool? newInstance = null, IAppProvidableContextMetadata? metadata = null);
     Task<IListener> AddIntentListener<T>(string intent, IntentHandler<T> handler) where T : IContext;
+    Task<IListener> AddIntentListenerWithContext<T>(string intent, string contextType, IntentHandler<T> handler) where T : IContext;
+    Task<IListener> AddIntentListenerWithContext<T>(string intent, string[] contextTypes, IntentHandler<T> handler) where T : IContext;
 
     // Channels
     Task<IChannel> GetOrCreateChannel(string channelId);
@@ -120,6 +124,7 @@ type IDesktopAgent interface {
     // Context
     Broadcast(context IContext, metadata *AppProvidableContextMetadata) <-chan Result[any]
     AddContextListener(contextType string, handler ContextHandler) <-chan Result[Listener]
+    AddContextListenerForTypes(contextTypes []string, handler ContextHandler) <-chan Result[Listener]
 
     // Intents
     FindIntent(intent string, context *IContext, resultType *string) <-chan Result[AppIntent]
@@ -140,7 +145,7 @@ type IDesktopAgent interface {
     LeaveCurrentChannel() <-chan Result[any]
 
     // non-context events 
-    AddEventListener(type *FDC3EventTypes, handler EventHandler) <-Result[Listener];
+    AddEventListener(eventType *FDC3EventTypes, handler EventHandler) <-chan Result[Listener];
 
     //implementation info
     GetInfo() <-chan Result[ImplementationMetadata]
@@ -158,21 +163,35 @@ type IDesktopAgent interface {
 <TabItem value="ts" label="TypeScript/JavaScript">
 
 ```ts
+// Single context type
 addContextListener(contextType: string | null, handler: ContextHandler): Promise<Listener>;
+
+// Array of context types
+addContextListener(contextTypes: string[], handler: ContextHandler): Promise<Listener>;
 ```
 
 </TabItem>
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
+// Single context type
 Task<IListener> AddContextListener<T>(string? contextType, ContextHandler<T> handler) where T : IContext;
+
+// Array of context types
+Task<IListener> AddContextListener<T>(string[] contextTypes, ContextHandler<T> handler) where T : IContext;
 ```
 
 </TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
+// Single context type
 func (desktopAgent *DesktopAgent) AddContextListener(contextType string, handler ContextHandler) <-chan Result[Listener] { 
+  // Implementation here
+}
+
+// Array of context types
+func (desktopAgent *DesktopAgent) AddContextListenerForTypes(contextTypes []string, handler ContextHandler) <-chan Result[Listener] { 
   // Implementation here
 }
 ```
@@ -181,6 +200,8 @@ func (desktopAgent *DesktopAgent) AddContextListener(contextType string, handler
 </Tabs>
 
 Adds a listener for incoming context broadcasts from the Desktop Agent (via a User channel or [`fdc3.open`](#open) API call). If the consumer is only interested in a context of a particular type, they can specify that type. If the consumer is able to receive context of any type or will inspect types received, then they can pass `null` as the `contextType` parameter to receive all context types.
+
+Alternatively, you can pass an array of context types to listen for multiple specific types at once. The array MUST contain at least one item and every item MUST be a string. Empty arrays or arrays containing non-string elements, including `null`, MUST cause the returned Promise to reject with `ChannelError.InvalidArguments`. To receive all context types, pass `null` directly instead of including it in an array.
 
 Context broadcasts are primarily received from apps that are joined to the same User Channel as the listening application, hence, if the application is not currently joined to a User Channel no broadcasts will be received from User channels. If this function is called after the app has already joined a channel and the channel already contains context that matches the type of the context listener, then it will be called immediately and the context passed to the handler function. If `null` was passed as the context type for the listener and the channel contains context, then the handler function will be called immediately with the most recent context - regardless of type.
 
@@ -207,6 +228,14 @@ const contactListener = await fdc3.addContextListener('fdc3.contact', (contact, 
   console.log(`Received context message\nContext: ${contact}\nOriginating app: ${metadata?.source}`);
   //do something else with the context
 });
+
+// Listen for multiple specific context types
+const multiListener = await fdc3.addContextListener(
+  ['fdc3.instrument', 'fdc3.contact', 'fdc3.portfolio'], 
+  (context, metadata) => {
+    console.log(`Received ${context.type} from ${metadata?.source}`);
+  }
+);
 ```
 
 </TabItem>
@@ -224,6 +253,14 @@ var contactListener = await _desktopAgent.AddContextListener<Contact>("fdc3.cont
   System.Diagnostics.Debug.WriteLine($"Received context message\nContext: {contact}\nOriginating app: {metadata?.Source}");
   // do something else with the context
 });
+
+// Listen for multiple specific context types
+var multiListener = await _desktopAgent.AddContextListener<IContext>(
+  new[] { "fdc3.instrument", "fdc3.contact", "fdc3.portfolio" },
+  (context, metadata) => {
+    System.Diagnostics.Debug.WriteLine($"Received {context.Type} from {metadata?.Source}");
+  }
+);
 ```
 
 </TabItem>
@@ -243,6 +280,13 @@ listenerResult := <-desktopAgent.AddContextListener("fdc3.contact", func(context
 } else {
     log.Printf("Received context message\nContext: %v", context)
 }
+})
+
+// Listen for multiple specific context types
+listenerResult := <-desktopAgent.AddContextListenerForTypes([]string{"fdc3.instrument", "fdc3.contact", "fdc3.portfolio"}, func(context IContext, contextMetadata *ContextMetadata) {
+  if contextMetadata != nil {
+    log.Printf("Received %v from %v", context.Type, contextMetadata.Source)
+  }
 })
 ```
 
@@ -275,7 +319,7 @@ Task<IListener> AddEventListener(string? eventType, Fdc3EventHandler handler);
 <TabItem value="golang" label="Go">
 
 ```go
-func (desktopAgent *DesktopAgent) AddEventListener(type *FDC3EventTypes, handler EventHandler) <-Result[Listener]  { 
+func (desktopAgent *DesktopAgent) AddEventListener(eventType *FDC3EventTypes, handler EventHandler) <-chan Result[Listener]  { 
   // Implmentation here
 }
 ```
@@ -312,6 +356,20 @@ var listener = await _desktopAgent.AddEventListener(null, (event) => { ... });
 var userChannelChangedListener = await _desktopAgent.AddEventListener("userChannelChanged", (event) => {
   System.Diagnostics.Debug.Write($"Received event ${event.Type}\n\tDetails: ${event.Details}");
 });
+```
+
+</TabItem>
+<TabItem value="golang" label="Go">
+
+```go
+// any event type
+listenerResult := <-desktopAgent.AddEventListener(nil, func(event ApiEvent) { ... })
+
+// listener for a specific event type that logs its details
+userChannelChangedType := FDC3EventTypes.UserChannelChanged
+userChannelChangedListenerResult := <-desktopAgent.AddEventListener(&userChannelChangedType, func(event ApiEvent) {
+  log.Printf("Received event %v\n\tDetails: %v", event.Type, event.Details)
+})
 ```
 
 </TabItem>
@@ -434,6 +492,33 @@ var listener = await _desktopAgent.AddIntentListener<IContext>("StartChat", (con
     System.Diagnostics.Debug.Write($"Received intent StartChat\nContext: {contact}\nOriginating app: {metadata?.Source}");
     // return IIntentResult;
 });
+
+//Handle a raised intent and return Context data as the result
+var listener = await _desktopAgent.AddIntentListener<IContext>("CreateOrder", (context, metadata) => {
+    // go create the order
+    return new Order(new OrderID() { OrderId = "1234" });
+});
+
+//Handle a raised intent and return a PrivateChannel over which the response will be sent
+var listener = await _desktopAgent.AddIntentListener<Instrument>("QuoteStream", async (context, metadata) => {
+    var channel = await _desktopAgent.CreatePrivateChannel();
+    var symbol = context?.ID?.Ticker;
+
+    // Called when the remote side adds a context listener
+    var addContextListener = await channel.AddEventListener("addContextListener", (evt) => {
+        // broadcast price quotes as they come in from our quote feed
+        _feed.OnQuote(symbol, (price) => {
+            channel.Broadcast(new Price(price));
+        });
+    });
+
+    // Stop the feed if the remote side closes
+    var disconnectListener = await channel.AddEventListener("disconnect", (evt) => {
+        _feed.Stop(symbol);
+    });
+
+    return channel;
+});
 ```
 
 </TabItem>
@@ -454,13 +539,36 @@ listenerResult := <-desktopAgent.AddIntentListener("StartChat", func(context ICo
 }
 })
 
-// listener that logs metadata for the message of a specific type
-listenerResult := <-desktopAgent.AddIntentListener("fdc3.contact", func(context IContext, contextMetadata *ContextMetadata) {
-  if contextMetadata != nil {
-    log.Printf("Received context message\nContext: %v\nOriginating app: %v", context, contextMetadata.Source)
-} else {
-    log.Printf("Received context message\nContext: %v", context)
-}
+//Handle a raised intent and return Context data as the result
+listenerResult := <-desktopAgent.AddIntentListener("CreateOrder", func(context IContext, contextMetadata *ContextMetadata) {
+  // go create the order
+  return Context{Type: "fdc3.order", Id: map[string]string{"orderId": "1234"}}
+})
+
+//Handle a raised intent and return a PrivateChannel over which the response will be sent
+listenerResult := <-desktopAgent.AddIntentListener("QuoteStream", func(context IContext, contextMetadata *ContextMetadata) {
+  channelResult := <-desktopAgent.CreatePrivateChannel()
+  if channelResult.Err != nil {
+    return
+  }
+  channel := channelResult.Value
+  symbol := context.Id["ticker"]
+
+  // Called when the remote side adds a context listener
+  addContextListenerType := PrivateChannelEventTypes.AddContextListener
+  <-channel.AddEventListener(&addContextListenerType, func(event PrivateChannelEvent) {
+    feed.OnQuote(symbol, func(price string) {
+      channel.Broadcast(Context{Type: "price", Id: map[string]string{"price": price}})
+    })
+  })
+
+  // Stop the feed if the remote side closes
+  disconnectType := PrivateChannelEventTypes.Disconnect
+  <-channel.AddEventListener(&disconnectType, func(event PrivateChannelEvent) {
+    feed.Stop(symbol)
+  })
+
+  return channel
 })
 ```
 
@@ -487,6 +595,17 @@ addIntentListenerWithContext(
   contextType: string | string[],
   handler: IntentHandler
 ): Promise<Listener>;
+```
+
+</TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+// Single context type
+Task<IListener> AddIntentListenerWithContext<T>(string intent, string contextType, IntentHandler<T> handler) where T : IContext;
+
+// Array of context types
+Task<IListener> AddIntentListenerWithContext<T>(string intent, string[] contextTypes, IntentHandler<T> handler) where T : IContext;
 ```
 
 </TabItem>
@@ -531,6 +650,25 @@ const listener = await fdc3.addIntentListenerWithContext(
 ```
 
 </TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+//Handle a raised intent filtered to a single context type
+var listener = await _desktopAgent.AddIntentListenerWithContext<IContext>("StartChat", "fdc3.contact", (context, metadata) => {
+    // start chat has been requested by another application
+});
+
+//Handle a raised intent filtered to multiple context types
+var listener = await _desktopAgent.AddIntentListenerWithContext<IContext>(
+    "ViewChart",
+    new[] { "fdc3.instrument", "fdc3.instrumentList" },
+    (context, metadata) => {
+        // view chart has been requested by another application
+    }
+);
+```
+
+</TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
@@ -569,7 +707,7 @@ broadcast(context: Context, metadata?: AppProvidableContextMetadata): Promise<vo
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task Broadcast(IContext context);
+Task Broadcast(IContext context, IAppProvidableContextMetadata? metadata = null);
 ```
 
 </TabItem>
@@ -766,10 +904,23 @@ desktopAgent.AddIntentListener("QuoteStream", func(context IContext, contextMeta
   channel := channelResult.Value
 
   // This gets called when the remote side adds a context listener
-  <-channel.AddEventListener(&PrivateChannelEventTypes.AddContextListener, func(event PrivateChannelEvent) {
+  addContextListenerType := PrivateChannelEventTypes.AddContextListener
+  <-channel.AddEventListener(&addContextListenerType, func(event PrivateChannelEvent) {
     feed.OnQuote(symbol, func(price string) {
       channel.Broadcast(Context{Type: price})
     })
+  })
+
+  // This gets called when the remote side calls Listener.unsubscribe()
+  unsubscribeType := PrivateChannelEventTypes.Unsubscribe
+  <-channel.AddEventListener(&unsubscribeType, func(event PrivateChannelEvent) {
+    feed.Stop(symbol)
+  })
+
+  // This gets called if the remote side closes
+  disconnectType := PrivateChannelEventTypes.Disconnect
+  <-channel.AddEventListener(&disconnectType, func(event PrivateChannelEvent) {
+    feed.Stop(symbol)
   })
 })
 
@@ -1786,7 +1937,7 @@ open(app: AppIdentifier, context?: Context | null, metadata?: AppProvidableConte
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task<IAppIdentifier> Open(IAppIdentifier app, IContext? context = null);
+Task<IAppIdentifier> Open(IAppIdentifier app, IContext? context = null, IAppProvidableContextMetadata? metadata = null);
 ```
 
 </TabItem>
@@ -1810,6 +1961,10 @@ The `open` method differs in use from [`raiseIntent`](#raiseintent).  Generally,
 If a [`Context`](Types#context) object is passed in, this object will be provided to the opened application via a contextListener. The Context argument is functionally equivalent to opening the target app with no context and broadcasting the context directly to it.
 
 An optional `metadata` parameter may be provided to include additional metadata such as `traceId` or `signature` with the context being passed to the opened application. If metadata is provided without a context, `null` may be passed for the `context` parameter.
+
+The Desktop Agent MUST NOT resolve the promise until the launched application has initialized FDC3, regardless of whether a context is passed. If the application does not initialize FDC3 within the timeout, the promise MUST be rejected with an `Error` whose `message` is `OpenError.ApiTimeout`. Consequently, attempting to open a non-FDC3 application will launch the application but the `fdc3.open` call will reject with `OpenError.ApiTimeout`.
+
+If context is passed and the application initializes FDC3 but does not add a matching context listener within the timeout, the promise MUST instead be rejected with an `Error` whose `message` is `OpenError.AppTimeout`.
 
 Returns an [`AppIdentifier`](Types#appidentifier) object with the `instanceId` field set to identify the instance of the application opened by this call.
 
@@ -1842,6 +1997,9 @@ var instanceIdentifier = await _desktopAgent.Open(appIdentifier);
 
 // Open an app with context
 var instanceIdentifier = await _desktopAgent.Open(appIdentifier, context);
+
+// Open an app with metadata but no context, passing null for the context parameter
+var instanceIdentifier = await _desktopAgent.Open(appIdentifier, null, new AppProvidableContextMetadata { TraceId = "abc123" });
 ```
 
 </TabItem>
@@ -1850,10 +2008,14 @@ var instanceIdentifier = await _desktopAgent.Open(appIdentifier, context);
 ```go
 // Open an app without context, using an AppIdentifier object to specify the target
 appIdentifier := AppIdentifier{AppId: "myApp-v1.0.1"}
-instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, nil)
+instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, nil, nil)
 
 // Open an app with context 
-instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, &context)
+instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, &context, nil)
+
+// Open an app with metadata but no context, passing nil for the context parameter
+traceId := "abc123"
+instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, nil, &AppProvidableContextMetadata{TraceId: &traceId})
 ```
 
 </TabItem>
@@ -1873,6 +2035,13 @@ instanceIdentifierResult := <-desktopAgent.Open(appIdentifier, &context)
 
 ```ts
 close(): Promise<void>;
+```
+
+</TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+Task Close();
 ```
 
 </TabItem>
@@ -1905,6 +2074,15 @@ fdc3.close();
 ```
 
 </TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+// Perform cleanup, then request close
+await SaveState();
+await _desktopAgent.Close();
+```
+
+</TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
@@ -1930,21 +2108,21 @@ if result.Err != nil {
 <TabItem value="ts" label="TypeScript/JavaScript">
 
 ```ts
-raiseIntent(intent: string, context: Context, app?: AppIdentifier | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
+raiseIntent(intent: string, context?: Context | null, app?: AppIdentifier | null, newInstance?: boolean | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
 ```
 
 </TabItem>
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task<IIntentResolution> RaiseIntent(string intent, IContext context, IAppIdentifier? app = null);
+Task<IIntentResolution> RaiseIntent(string intent, IContext context, IAppIdentifier? app = null, bool? newInstance = null, IAppProvidableContextMetadata? metadata = null);
 ```
 
 </TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
-func (desktopAgent *DesktopAgent) RaiseIntent(intent string, context IContext, appIdentifier *AppIdentifier, metadata *AppProvidableContextMetadata) <-chan Result[IntentResolution] {
+func (desktopAgent *DesktopAgent) RaiseIntent(intent string, context IContext, appIdentifier *AppIdentifier, newInstance *bool, metadata *AppProvidableContextMetadata) <-chan Result[IntentResolution] {
   // Implementation here
 }
 ```
@@ -1961,9 +2139,17 @@ By default, the instance raising the intent SHOULD NOT be considered when resolv
 
 If a target app for the intent cannot be found with the criteria provided or the user either closes the resolver UI or otherwise cancels resolution, the promise MUST be rejected with an `Error` object with a `message` chosen from the [`ResolveError`](Errors#resolveerror) enumeration, or (if connected to a Desktop Agent Bridge) the [`BridgingError`](Errors#bridgingerror) enumeration. If a specific target `app` parameter was set, but either the app or app instance is not available, the promise MUST be rejected with an `Error` object with either the `ResolveError.TargetAppUnavailable` or `ResolveError.TargetInstanceUnavailable` string as its `message`. If an invalid context object is passed as an argument the promise MUST be rejected with an `Error` object with the [`ResolveError.MalformedContext`](Errors#resolveerror) string as its `message`.
 
-If you wish to raise an intent without a context, use the `fdc3.nothing` context type. This type exists so that apps can explicitly declare support for raising an intent without context.
+If you wish to raise an intent without a context, the `context` argument may be omitted (or `null`/`undefined` passed). In this case the Desktop Agent MUST substitute the `fdc3.nothing` context type, which apps may use to explicitly declare support for raising an intent without context. A `{ type: "fdc3.nothing" }` context may also be passed explicitly.
 
-An optional `metadata` parameter may be provided to include additional metadata such as `traceId` or `signature` with the raised intent. If metadata is provided without a target app, `null` may be passed for the `app` parameter.
+An optional `newInstance` parameter allows the caller to express how an instance of the target application should be selected, overriding the Desktop Agent's default resolution behavior:
+
+- When `newInstance` is omitted (`undefined` or `null`), the Desktop Agent applies its default behavior, which MAY present a resolver UI allowing the user to choose between launching a new instance or selecting an existing one.
+- When `newInstance` is `true`, the caller is explicitly requesting that a **new instance** of the target application be launched, even if existing instances are available. This is useful when the user has already resolved the application to target (e.g. via [`findIntent`](DesktopAgent#findintent)) and has chosen to open a fresh instance. As resolution always remains the purview of the Desktop Agent, it MAY still reject the request (for example, according to firm policy).
+- When `newInstance` is `false`, the caller is explicitly requesting that an **existing instance** of the target application be used and that a new instance MUST NOT be launched. If no suitable running instance is available, the promise MUST be rejected with an `Error` object with the `ResolveError.TargetInstanceUnavailable` string as its `message`.
+
+A `newInstance` value of `true` or `false` SHOULD be used together with an `app` argument that targets a specific `appId`. If `newInstance` is provided without a target app, `null` may be passed for the `app` parameter.
+
+An optional `metadata` parameter may be provided to include additional metadata such as `traceId` or `signature` with the raised intent. If metadata is provided without a target app or `newInstance` preference, `null` and `undefined` may be passed for the `app` and `newInstance` parameters respectively.
 
 Returns an [`IntentResolution`](Types#intentresolution) object with details of the app instance that was selected (or started) to respond to the intent.
 
@@ -1986,11 +2172,23 @@ const appIntent = await fdc3.findIntent("StartChat", context);
 // use the metadata of an app or app instance to describe the target app for the intent
 await fdc3.raiseIntent("StartChat", context, appIntent.apps[0]);
 
-//Raise an intent without a context by using the null context type
+//Raise an intent without a context by omitting the context argument
+await fdc3.raiseIntent("StartCall");
+
+//Raise an intent without a context, but targeting a specific app (pass null or undefined for context)
+await fdc3.raiseIntent("StartCall", null, appIntent.apps[0]);
+
+//Raise an intent without a context by explicitly using the fdc3.nothing context type
 await fdc3.raiseIntent("StartChat", {type: "fdc3.nothing"});
 
-//Raise an intent with metadata, passing null for the app parameter
-await fdc3.raiseIntent("StartChat", context, null, { traceId: 'abc123' });
+//Force a new instance of a specific app to be launched to handle the intent
+await fdc3.raiseIntent("StartChat", context, { appId: "myApp" }, true);
+
+//Require an existing instance of a specific app to be used (never launch a new one)
+await fdc3.raiseIntent("StartChat", context, { appId: "myApp" }, false);
+
+//Raise an intent with metadata, passing null for the app and newInstance parameters
+await fdc3.raiseIntent("StartChat", context, null, undefined, { traceId: 'abc123' });
 
 //Raise an intent and retrieve a result from the IntentResolution
 let resolution = await agent.raiseIntent("intentName", context);
@@ -2027,6 +2225,15 @@ await _desktopAgent.RaiseIntent("StartChat", context, appIntent.Apps.First());
 //Raise an intent without a context by using the null context type
 await _desktopAgent.RaiseIntent("StartChat", ContextType.Nothing);
 
+//Force a new instance of a specific app to be launched to handle the intent
+await _desktopAgent.RaiseIntent("StartChat", context, new AppIdentifier("myApp"), true);
+
+//Require an existing instance of a specific app to be used (never launch a new one)
+await _desktopAgent.RaiseIntent("StartChat", context, new AppIdentifier("myApp"), false);
+
+//Raise an intent with metadata, passing null for the app and newInstance parameters
+await _desktopAgent.RaiseIntent("StartChat", context, null, null, new AppProvidableContextMetadata { TraceId = "abc123" });
+
 //Raise an intent and retrieve a result from the IntentResolution
 IIntentResolution resolution = await _desktopAgent.RaiseIntent("intentName", context);
 ```
@@ -2038,7 +2245,7 @@ IIntentResolution resolution = await _desktopAgent.RaiseIntent("intentName", con
 // raise an intent for resolution by the desktop agent
 // a resolver UI may be displayed, or another method of resolving the intent to a
 // target applied, if more than one application can resolve the intent
-<-desktopAgent.RaiseIntent("StartChat", context, nil)
+<-desktopAgent.RaiseIntent("StartChat", context, nil, nil, nil)
 
 // or find apps to resolve an intent to start a chat with a given contact
 appIntentResult := <-desktopAgent.FindIntent("StartChat", &context, nil);
@@ -2047,13 +2254,25 @@ if appIntentResult.Err != nil || len(appIntentResult.Vlaue.Apps) == 0 {
 }
 
 // use the metadata of an app or app instance to describe the target app for the intent
-<-desktopAgent.RaiseIntent("StartChat", context, appIntentResult.Vlaue.Apps[0])
+<-desktopAgent.RaiseIntent("StartChat", context, appIntentResult.Vlaue.Apps[0], nil, nil)
 
 //Raise an intent without a context by using the null context type
-<-desktopAgent.RaiseIntent("StartChat", Context{Type: "fdc3.nothing"}, nil)
+<-desktopAgent.RaiseIntent("StartChat", Context{Type: "fdc3.nothing"}, nil, nil, nil)
+
+//Force a new instance of a specific app to be launched to handle the intent
+newInstance := true
+<-desktopAgent.RaiseIntent("StartChat", context, &AppIdentifier{AppId: "myApp"}, &newInstance, nil)
+
+//Require an existing instance of a specific app to be used (never launch a new one)
+requireExisting := false
+<-desktopAgent.RaiseIntent("StartChat", context, &AppIdentifier{AppId: "myApp"}, &requireExisting, nil)
+
+//Raise an intent with metadata, passing nil for the app and newInstance parameters
+traceId := "abc123"
+<-desktopAgent.RaiseIntent("StartChat", context, nil, nil, &AppProvidableContextMetadata{TraceId: &traceId})
 
 //Raise an intent and retrieve a result from the IntentResolution
-resolutionResult := <-desktopAgent.RaiseIntent("intentName", context, nil);
+resolutionResult := <-desktopAgent.RaiseIntent("intentName", context, nil, nil, nil);
 ```
 
 </TabItem>
@@ -2075,21 +2294,21 @@ resolutionResult := <-desktopAgent.RaiseIntent("intentName", context, nil);
 <TabItem value="ts" label="TypeScript/JavaScript">
 
 ```ts
-raiseIntentForContext(context: Context, app?: AppIdentifier | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
+raiseIntentForContext(context: Context, app?: AppIdentifier | null, newInstance?: boolean | null, metadata?: AppProvidableContextMetadata): Promise<IntentResolution>;
 ```
 
 </TabItem>
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task<IIntentResolution> RaiseIntentForContext(IContext context, IAppIdentifier? app = null);
+Task<IIntentResolution> RaiseIntentForContext(IContext context, IAppIdentifier? app = null, bool? newInstance = null, IAppProvidableContextMetadata? metadata = null);
 ```
 
 </TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
-func (desktopAgent *DesktopAgent) RaiseIntentForContext(context IContext, appIdentifier *AppIdentifier, metadata *AppProvidableContextMetadata) <-chan Result[IntentResolution] {
+func (desktopAgent *DesktopAgent) RaiseIntentForContext(context IContext, appIdentifier *AppIdentifier, newInstance *bool, metadata *AppProvidableContextMetadata) <-chan Result[IntentResolution] {
   // Implementation here
 }
 ```
@@ -2106,7 +2325,9 @@ Using `raiseIntentForContext` is similar to calling `findIntentsByContext`, and 
 
 As with [`raiseIntent`](#raiseintent), the instance raising the intent SHOULD NOT be considered when resolving it unless it has opted in via the [`resolveOwnIntents`](GetAgent#type-definitions) option of [`getAgent`](GetAgent).
 
-An optional `metadata` parameter may be provided to include additional metadata such as `traceId` or `signature` with the raised intent. If metadata is provided without a target app, `null` may be passed for the `app` parameter.
+As with [`raiseIntent`](#raiseintent), an optional `newInstance` parameter allows the caller to express how an instance of the target application should be selected: omitting it (`undefined` or `null`) applies the Desktop Agent's default behavior, `true` requests that a **new instance** be launched even if existing instances are available, and `false` requires that an **existing instance** be used (a new instance MUST NOT be launched and, if no suitable running instance is available, the promise MUST be rejected with an `Error` object with the `ResolveError.TargetInstanceUnavailable` string as its `message`). See [`raiseIntent()`](#raiseintent) for full details.
+
+An optional `metadata` parameter may be provided to include additional metadata such as `traceId` or `signature` with the raised intent. If metadata is provided without a target app or `newInstance` preference, `null` and `undefined` may be passed for the `app` and `newInstance` parameters respectively.
 
 Returns an `IntentResolution` object, see [`raiseIntent()`](#raiseintent) for details.
 
@@ -2124,8 +2345,11 @@ const intentResolution = await fdc3.raiseIntentForContext(context);
 // Resolve against all intents registered by a specific target app for the specified context
 await fdc3.raiseIntentForContext(context, targetAppIdentifier);
 
-// Resolve with metadata, passing null for the app parameter
-await fdc3.raiseIntentForContext(context, null, { traceId: 'abc123' });
+// Force a new instance of the target app to be launched
+await fdc3.raiseIntentForContext(context, { appId: "myApp" }, true);
+
+// Resolve with metadata, passing null for the app and newInstance parameters
+await fdc3.raiseIntentForContext(context, null, undefined, { traceId: 'abc123' });
 ```
 
 </TabItem>
@@ -2137,6 +2361,12 @@ var intentResolution = await _desktopAgent.RaiseIntentForContext(context);
 
 // Resolve against all intents registered by a specific target app for the specified context
 await _desktopAgent.RaiseIntentForContext(context, targetAppIdentifier);
+
+// Force a new instance of the target app to be launched
+await _desktopAgent.RaiseIntentForContext(context, new AppIdentifier("myApp"), true);
+
+// Resolve with metadata, passing null for the app and newInstance parameters
+await _desktopAgent.RaiseIntentForContext(context, null, null, new AppProvidableContextMetadata { TraceId = "abc123" });
 ```
 
 </TabItem>
@@ -2144,10 +2374,18 @@ await _desktopAgent.RaiseIntentForContext(context, targetAppIdentifier);
 
 ```go
 // Display a resolver UI for the user to select an intent and application to resolve it
-intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, nil)
+intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, nil, nil, nil)
 
 // Resolve against all intents registered by a specific target app for the specified context
-intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, &targetAppIdentifier)
+intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, &targetAppIdentifier, nil, nil)
+
+// Force a new instance of the target app to be launched
+newInstance := true
+intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, &AppIdentifier{AppId: "myApp"}, &newInstance, nil)
+
+// Resolve with metadata, passing nil for the app and newInstance parameters
+traceId := "abc123"
+intentResolutionResult := <-desktopAgent.RaiseIntentForContext(context, nil, nil, &AppProvidableContextMetadata{TraceId: &traceId})
 ```
 
 </TabItem>

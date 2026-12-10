@@ -3,7 +3,9 @@
  * starts, then updates the indicator to a green tick or red cross when the test completes.
  */
 export class ProgressReporter extends Mocha.reporters.Base {
+  private root: HTMLElement;
   private testElements = new Map<string, HTMLElement>();
+  private failureMessages: string[] = [];
   private suiteStack: HTMLElement[];
   private canvas: HTMLCanvasElement;
   private passCount: HTMLElement;
@@ -15,16 +17,17 @@ export class ProgressReporter extends Mocha.reporters.Base {
   constructor(runner: Mocha.Runner, options?: Mocha.MochaOptions) {
     super(runner, options);
 
-    const root = document.getElementById('mocha')!;
-    root.replaceChildren();
+    this.root = document.getElementById('mocha')!;
+    this.root.replaceChildren();
+    this.root.dataset.conformanceStatus = 'running';
 
     const statsEl = document.createElement('ul');
     statsEl.id = 'mocha-stats';
-    root.appendChild(statsEl);
+    this.root.appendChild(statsEl);
 
     const report = document.createElement('ul');
     report.id = 'mocha-report';
-    root.appendChild(report);
+    this.root.appendChild(report);
 
     // Progress ring canvas
     const progressLi = document.createElement('li');
@@ -106,22 +109,46 @@ export class ProgressReporter extends Mocha.reporters.Base {
   }
 
   private onFail(test: Mocha.Test, err: Error) {
-    console.log('Test FAILED: ', test.title);
+    console.error(`Test FAILED: ${test.fullTitle()}\n${err.stack ?? err.message}`);
+    this.failureMessages.push(`${test.fullTitle()}: ${err.message}`);
     const li = this.testElements.get(test.fullTitle());
     if (li) {
+      // Failure of a tracked `it()` test - mark its existing row as failed.
       li.className = 'test fail';
       this.addDuration(li, test);
-      const pre = document.createElement('pre');
-      pre.className = 'error';
-      pre.textContent = err.message;
-      li.appendChild(pre);
+      this.appendError(li, test, err);
+    } else {
+      // Failure of something not tracked by onTest - most commonly a before/after/beforeEach/afterEach
+      // hook. Mocha rewrites hook.title to include the test it ran for (e.g. `"after each" hook for
+      // "<test title>"`), so the error is still attributable, but there is no existing row to update.
+      // Render a dedicated row so the failure is visible instead of only being reflected in the tally.
+      const hookLi = document.createElement('li');
+      hookLi.className = 'test fail hook-failure';
+      const h2 = document.createElement('h2');
+      h2.textContent = `⚠ Hook failure: ${test.title}`;
+      hookLi.appendChild(h2);
+      this.appendError(hookLi, test, err);
+      this.suiteStack[this.suiteStack.length - 1].appendChild(hookLi);
+      hookLi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     this.updateStats();
+  }
+
+  private appendError(li: HTMLElement, test: Mocha.Test, err: Error) {
+    const pre = document.createElement('pre');
+    pre.className = 'error';
+    pre.textContent = `${test.fullTitle()}\n${err.stack ?? err.message}`;
+    li.appendChild(pre);
   }
 
   private onEnd() {
     clearInterval(this.durationTimer);
     this.updateDuration();
+    this.root.dataset.conformanceStatus = this.stats.failures === 0 ? 'passed' : 'failed';
+    this.root.dataset.conformancePasses = String(this.stats.passes);
+    this.root.dataset.conformanceFailures = String(this.stats.failures);
+    this.root.dataset.conformanceTests = String(this.runner.total);
+    this.root.dataset.conformanceFailureMessages = JSON.stringify(this.failureMessages);
   }
 
   private getSpeedClass(test: Mocha.Test): string {

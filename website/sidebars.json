@@ -54,7 +54,12 @@
         "label": "App Directory Part",
         "items": [
           "app-directory/overview",
-          "app-directory/spec"
+          "app-directory/spec",
+          {
+            "type": "link",
+            "label": "App Directory API Reference",
+            "href": "/docs/next/app-directory/api"
+          }
         ]
       },
       {
@@ -105,6 +110,7 @@
           "context/ref/Order",
           "context/ref/OrderList",
           "context/ref/Organization",
+          "context/ref/Payment",
           "context/ref/Portfolio",
           "context/ref/Position",
           "context/ref/Product",
