@@ -1,6 +1,6 @@
 {
   "name": "@finos/fdc3-standard",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "author": "Fintech Open Source Foundation (FINOS)",
   "homepage": "https://fdc3.finos.org",
   "repository": {
@@ -33,7 +33,7 @@
     "printWidth": 120
   },
   "dependencies": {
-    "@finos/fdc3-context": "3.0.0"
+    "@finos/fdc3-context": "3.0.1"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",

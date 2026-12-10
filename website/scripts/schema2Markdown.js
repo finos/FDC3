@@ -2,6 +2,8 @@ const fse = require('fs-extra');
 const yaml = require('js-yaml');
 const path = require('path');
 
+const websiteRoot = path.join(__dirname, '..');
+process.chdir(websiteRoot);
 
 
 function processProperty(propertyName, propertyDetails, required, currentSchemaFilePath, wrapInDetails = true) {

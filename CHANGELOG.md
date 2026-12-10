@@ -19,8 +19,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Deprecated
 
 ### Fixed
+* Scoped the `id-token: write` and `packages: write` permissions in the Publish To NPM workflow to the jobs that publish, instead of granting them to the whole workflow.
+* Made the URL allow-list helpers in the `fdc3-security` tests compare origins rather than use prefix matching.
+* Disabled the `actions/setup-node` package manager cache in the Publish To NPM workflow, so a shared GitHub Actions cache cannot be restored into jobs that build and publish release artifacts.
+* Set `persist-credentials: false` on `actions/checkout` steps in the GitHub workflows, so the `GITHUB_TOKEN` is not left in `.git/config` for later steps.
+* Replaced the regular expression in the conformance URL replacement script with a literal string replacement, removing an unescaped-hostname pattern flagged by code scanning.
 * Fixed `getInfo()` not including an instance's `instanceMetadata` (e.g. the title set via `updateInstanceMetadata()`) in the returned `ImplementationMetadata.appMetadata`. The web-impl `getImplementationMetadata` now looks up and includes the stored instance metadata, consistent with `getAppMetadata()`.
 * Fixed running app instances returned in the `appIntent`/`appIntents` of `raiseIntent` and `raiseIntentForContext` responses not including their `instanceMetadata` (e.g. the title set via `updateInstanceMetadata()`). The web-impl now enriches resolved app instances with their stored instance metadata so intent resolver UIs can display instance-specific titles.
+
+## [npm v3.0.1](https://github.com/finos/FDC3/compare/v3.0..v3.0.1) - 2026-12-09
+
+### Added
+
+* Added a dependency review check on pull requests that blocks new high/critical vulnerabilities in runtime dependencies, and a `scripts/cve` toolset (with `npm run test:cve`) behind the CVE scanning workflow. ([#2339](https://github.com/finos/FDC3/pull/2339))
+* Publishing `@finos/fdc3-conformance` to npm, and adding script to include prior versions of the conformance framework on the website. ([#2265](https://github.com/finos/FDC3/pull/2265))
+
+### Changed
+
+* Reworked the nightly CVE scanning workflow, replacing the AuditJS/Sonatype scan with `npm audit` and `zizmor`, to report by area (library packages, toolbox, website, GitHub Actions) with runtime/dev scope, severity and fix availability, a run summary and one auto-updated tracking issue per area. Only high/critical runtime vulnerabilities in the library packages fail the run. `allow-list.json` entries now support an `expires` date and a `ghsa` alias. Moved `syncpack` to the root `devDependencies`. ([#2339](https://github.com/finos/FDC3/pull/2339))
+
+### Removed
+
+### Deprecated
+
+### Fixed
+* Fixed `getAgent()` retry after a failover function rejects by clearing the cached rejected promise, allowing a later connection attempt to succeed.
 
 ## [FDC3 Standard 3.0](https://github.com/finos/FDC3/compare/v2.2..v3.0) - 2026-10-26
 
