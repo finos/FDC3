@@ -14,14 +14,23 @@ const senderBaseUrl = 'https://sender.example.com';
 const receiverBaseUrl = 'https://receiver.example.com';
 const senderJWKSUrl = senderBaseUrl + '/.well-known/jwks.json';
 
+/** True only if `url` is on exactly the same origin as `baseUrl` (a prefix match would also accept e.g. `https://receiver.example.com.evil.test`). */
+const isSameOrigin = (url: string, baseUrl: string): boolean => {
+  try {
+    return new URL(url).origin === new URL(baseUrl).origin;
+  } catch {
+    return false;
+  }
+};
+
 const senderAllowListFunction = (url: string): boolean => {
-  const result = url.startsWith(receiverBaseUrl);
+  const result = isSameOrigin(url, receiverBaseUrl);
   console.log('senderAllowListFunction result: ', url, result);
   return result;
 };
 
 const receiverAllowListFunction = (url: string): boolean => {
-  const result = url.startsWith(senderBaseUrl);
+  const result = isSameOrigin(url, senderBaseUrl);
   console.log('receiverAllowListFunction result: ', url, result);
   return result;
 };
