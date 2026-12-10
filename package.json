@@ -68,7 +68,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.5.0",
     "pixelmatch": "^6.0.0",
-    "prettier": "3.9.10",
+    "prettier": "3.10.2",
     "rimraf": "^6.0.1",
     "syncpack": "^15.3.2",
     "tsx": "^4.23.13",
