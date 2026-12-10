@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 * Reworked the nightly CVE scanning workflow, replacing the AuditJS/Sonatype scan with `npm audit` and `zizmor`, to report by area (library packages, toolbox, website, GitHub Actions) with runtime/dev scope, severity and fix availability, a run summary and one auto-updated tracking issue per area. Only high/critical runtime vulnerabilities in the library packages fail the run. `allow-list.json` entries now support an `expires` date and a `ghsa` alias. Moved `syncpack` to the root `devDependencies`. ([#2339](https://github.com/finos/FDC3/pull/2339))
 
+* Upgraded FDC3 Workbench to React 18 and the modern root API, with JSON editor cleanup for Strict Mode remounts. ([#2316](https://github.com/finos/FDC3/issues/2316))
+
 ### Removed
 
 ### Deprecated

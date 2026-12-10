@@ -3,11 +3,12 @@
  * Copyright FINOS FDC3 contributors - see NOTICE file
  */
 import path from 'path';
+import { createRequire } from 'node:module';
 import legacy from '@vitejs/plugin-legacy';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-const __dirname = import.meta.dirname;
+const require = createRequire(import.meta.url);
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -45,8 +46,8 @@ export default defineConfig({
     alias: {
       buffer: 'buffer',
       path: 'path-browserify',
-      react: path.resolve(__dirname, 'node_modules/react'),
-      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      react: path.dirname(require.resolve('react/package.json')),
+      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
     },
   },
   plugins: [

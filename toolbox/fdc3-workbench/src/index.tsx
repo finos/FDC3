@@ -7,7 +7,7 @@ import { Buffer } from 'buffer';
 globalThis.Buffer = Buffer;
 
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import App from './App.js';
 
 //make sure URL ends with trailing / for resolution of image paths
@@ -15,9 +15,13 @@ if (!window.location.href.endsWith('/')) {
   window.location.href = `${window.location.href}/`;
 }
 
-ReactDOM.render(
+const container = document.getElementById('root');
+if (!container) {
+  throw new Error('Workbench root element was not found');
+}
+
+createRoot(container).render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>,
-  document.getElementById('root')
+  </React.StrictMode>
 );
