@@ -103,6 +103,28 @@ AppD records include an optional `interop` field that describes how the applicat
 
 Applications only need to complete the elements of the `interop` element that they make use of.  An app that only listens to context on a user channel need only complete this section, for example.
 
+### Receiving Your Own Messages (`interop.selfDelivery`)
+
+By default, a Desktop Agent does not deliver context broadcast by an application instance back to that same instance, and does not resolve an intent raised by an instance to that same instance (other instances of the same application remain eligible). An application can opt in to receiving its own messages via the optional `interop.selfDelivery` field. Its properties match the other `interop` properties, and each takes either `true`, to opt in to everything of that kind, or an array listing only the items to opt in to:
+
+- `intents`: intent names that the application's own instance may be considered for when it raises them.
+- `userChannels`: context types that the application broadcasts on User Channels which should also be delivered back to it.
+- `appChannels`: ids of the App Channels on which context the application broadcasts should also be delivered back to it.
+
+Omitting a property retains the default behavior for that kind of message. `selfDelivery` does not apply to Private Channels.
+
+```json
+"interop": {
+  "selfDelivery": {
+    "intents": ["ViewChart"],
+    "userChannels": true,
+    "appChannels": ["myApp.quotes"]
+  }
+}
+```
+
+Where an application receives its own broadcasts, it can tell them apart from those of other instances of the same application via the `source` field of the [`ContextMetadata`](../api/ref/Metadata#contextmetadata) passed to its context handlers.
+
 ## Application Identifiers
 
 A key concept in the App Directory is how applications are identified and referenced across different environments. Application identifiers are used both to uniquely describe apps within a directory and, in some cases, to locate the directory instance that hosts an application's record.

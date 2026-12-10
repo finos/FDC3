@@ -22,6 +22,47 @@ Feature: Raising Intents
     And "listenerApp/b1" is opened with connection id "b1"
     And "listenerApp/b1" registers an intent listener for "returnBook"
 
+  Scenario: An app is not offered its own instance to resolve an intent it raised
+    When "unusedApp/u1" is opened with connection id "u1"
+    And "unusedApp/u1" registers an intent listener for "selfServiceIntent"
+    And "unusedApp/u1" raises an intent for "selfServiceIntent" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.type                  | msg.payload.error | to.instanceId |
+      | addIntentListenerResponse | {null}            | u1            |
+      | raiseIntentResponse       | NoAppsFound       | u1            |
+
+  Scenario: An app can resolve an intent it raised to its own instance when it opts in to all intents
+    Given "unusedApp" has selfDelivery "intents" set to "true"
+    When "unusedApp/u1" is opened with connection id "u1"
+    And "unusedApp/u1" registers an intent listener for "selfServiceIntent"
+    And "unusedApp/u1" raises an intent for "selfServiceIntent" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.matches_type          | msg.payload.intent | msg.payload.metadata.source.instanceId | msg.payload.intentResolution.intent | to.instanceId | msg.payload.intentResolution.source.appId |
+      | addIntentListenerResponse | {null}             | {null}                                 | {null}                              | u1            | {null}                                    |
+      | intentEvent               | selfServiceIntent  | u1                                     | {null}                              | u1            | {null}                                    |
+      | raiseIntentResponse       | {null}             | {null}                                 | selfServiceIntent                   | u1            | unusedApp                                 |
+
+  Scenario: An app can resolve an intent it raised to its own instance when the intent is listed
+    Given "unusedApp" has selfDelivery "intents" set to "otherIntent,selfServiceIntent"
+    When "unusedApp/u1" is opened with connection id "u1"
+    And "unusedApp/u1" registers an intent listener for "selfServiceIntent"
+    And "unusedApp/u1" raises an intent for "selfServiceIntent" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.matches_type          | msg.payload.intent | to.instanceId |
+      | addIntentListenerResponse | {null}             | u1            |
+      | intentEvent               | selfServiceIntent  | u1            |
+      | raiseIntentResponse       | {null}             | u1            |
+
+  Scenario: An app is not offered its own instance for an intent it did not list
+    Given "unusedApp" has selfDelivery "intents" set to "otherIntent"
+    When "unusedApp/u1" is opened with connection id "u1"
+    And "unusedApp/u1" registers an intent listener for "selfServiceIntent"
+    And "unusedApp/u1" raises an intent for "selfServiceIntent" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.type                  | msg.payload.error | to.instanceId |
+      | addIntentListenerResponse | {null}            | u1            |
+      | raiseIntentResponse       | NoAppsFound       | u1            |
+
   Scenario: Context Not Handled By App
     When "App1/a1" raises an intent for "borrowBook" with contextType "fdc3.magazine" on app "listenerApp/b1"
     Then messaging will have outgoing posts

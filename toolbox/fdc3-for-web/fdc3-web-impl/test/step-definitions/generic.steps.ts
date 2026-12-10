@@ -11,6 +11,7 @@ import { setupSchemaSteps } from '@finos/fdc3-schema/test/setupSchemaSteps.js';
 import { registerFdc3SchemaMatchers } from '@finos/fdc3-schema/test/fdc3SchemaMatchers.js';
 
 export const APP_FIELD = 'apps';
+const DIRECTORY_FIELD = 'directory';
 
 export const contextMap: Record<string, Context> = {
   'fdc3.instrument': {
@@ -120,9 +121,27 @@ setupGenericSteps({ Given, When, Then, wrapStep: quickpickleWrapStep });
 Given('A newly instantiated FDC3 Server', (world: CustomWorld) => {
   const apps = world.props[APP_FIELD] ?? [];
   const d = new BasicDirectory(apps);
+  world.props[DIRECTORY_FIELD] = d;
   world.sc = new TestServerContext(world);
   world.server = new DefaultFDC3Server(world.sc, d, defaultChannels(), false, 2000, 2000);
 });
+
+// Sets interop.selfDelivery on the app's directory record, adding a record if the app has none.
+// value is "true" for all, or a comma-separated list of intent names, context types or App Channel ids.
+Given(
+  '{string} has selfDelivery {string} set to {string}',
+  (world: CustomWorld, appId: string, kind: 'intents' | 'userChannels' | 'appChannels', value: string) => {
+    const directory: BasicDirectory = world.props[DIRECTORY_FIELD];
+    if (directory.retrieveAppsById(appId).length == 0) {
+      directory.addApps([{ appId, type: 'web', title: appId, details: {} }]);
+    }
+    const app = directory.retrieveAppsById(appId)[0];
+    app.interop = {
+      ...app.interop,
+      selfDelivery: { ...app.interop?.selfDelivery, [kind]: value == 'true' ? true : value.split(',') },
+    };
+  }
+);
 
 Given('A newly instantiated FDC3 Server with heartbeat checking', (world: CustomWorld) => {
   const apps = world.props[APP_FIELD] ?? [];

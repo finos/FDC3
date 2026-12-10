@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* Added an `interop.selfDelivery` field to AppD records, allowing an application to opt in to receiving its own broadcasts on User Channels (by context type) and App Channels (by channel id), and to having its own instance considered when resolving intents it raises (by intent name). Each property takes `true` for all, or an array listing the items to opt in to. By default, a Desktop Agent does not deliver an application's own broadcasts back to it or resolve an intent to the instance that raised it; other instances of the same application remain eligible. Private Channels are not affected. Implemented in the reference Desktop Agent (`fdc3-web-impl`) and documented in the API spec, `broadcast`, `Channel`, `raiseIntent`/`raiseIntentForContext` and App Directory overview. ([#1751](https://github.com/finos/FDC3/issues/1751), [#1860](https://github.com/finos/FDC3/issues/1860))
+
 ### Changed
 
 ### Removed

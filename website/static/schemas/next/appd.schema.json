@@ -622,6 +622,63 @@
 				  }
 				}
 			  }
+			},
+			"selfDelivery": {
+			  "type": "object",
+			  "description": "Opts the application in to receiving its own context broadcasts and to having its own instance considered when resolving intents that it raises. By default, a Desktop Agent does not deliver an application instance's broadcasts back to it, and does not resolve an intent raised by an instance to that same instance (other instances of the same application remain eligible).\n\nEach property either takes the value `true`, to opt in to all intents or channels of that kind, or an array of names, to opt in to only those listed. Omit a property to retain the default behavior. Private Channels are not affected.",
+			  "properties": {
+				"intents": {
+				  "description": "Intents that this application may resolve itself when it raises them: `true` for all intents, or an array of intent names.",
+				  "oneOf": [
+					{
+					  "type": "boolean",
+					  "enum": [
+						true
+					  ]
+					},
+					{
+					  "type": "array",
+					  "items": {
+						"type": "string"
+					  }
+					}
+				  ]
+				},
+				"userChannels": {
+				  "description": "Context types broadcast by this application on User Channels that should also be delivered back to it: `true` for all context types, or an array of context type names.",
+				  "oneOf": [
+					{
+					  "type": "boolean",
+					  "enum": [
+						true
+					  ]
+					},
+					{
+					  "type": "array",
+					  "items": {
+						"type": "string"
+					  }
+					}
+				  ]
+				},
+				"appChannels": {
+				  "description": "App Channels on which context broadcast by this application should also be delivered back to it: `true` for all App Channels, or an array of App Channel ids.",
+				  "oneOf": [
+					{
+					  "type": "boolean",
+					  "enum": [
+						true
+					  ]
+					},
+					{
+					  "type": "array",
+					  "items": {
+						"type": "string"
+					  }
+					}
+				  ]
+				}
+			  }
 			}
 		  }
 		}

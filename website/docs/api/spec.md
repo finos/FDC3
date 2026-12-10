@@ -143,7 +143,8 @@ An FDC3 Standard compliant Desktop Agent implementation **SHOULD**:
 - Qualify `appId` values received from an app directory with the hostname of the app directory server (e.g. `myAppId@name.domain.com`) [as defined in the app directory standard](../app-directory/overview#application-identifiers).
 - Allow applications to register an [`IntentHandler`](ref/Types#intenthandler) for particular Intent and Context type pairs by providing `interop.intents.listensFor` metadata in their AppD record.
 - Adopt the [recommended set of User channel definitions](#recommended-user-channel-set).
-- Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel.
+- Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel, unless that application has opted in via the [`interop.selfDelivery`](../app-directory/overview#application-interop-metadata) field of its AppD record.
+- Ensure that an intent raised by an application instance is not resolved to that same instance, unless that application has opted in via the [`interop.selfDelivery`](../app-directory/overview#application-interop-metadata) field of its AppD record. Other instances of the same application remain eligible to resolve the intent.
 - Prevent external apps from listening or publishing on a [`PrivateChannel`](ref/PrivateChannel) that they did not request or provide.
 - Enforce compliance with the expected behavior of intents (where Intents specify a contract that is enforceable by schema, for example, return object types) and return an error if the interface is not met.
 
@@ -182,7 +183,7 @@ A Desktop Agent's [`Channel`](ref/Channel) implementation **MUST**:
 
 A Desktop Agent's [`Channel`](ref/Channel) implementation **SHOULD**:
 
-- Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if it is also listening on the channel.
+- Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if it is also listening on the channel, unless that application has opted in via the [`interop.selfDelivery`](../app-directory/overview#application-interop-metadata) field of its AppD record.
 - Provide [`ContextMetadata`](ref/Types#contextmetadata) to [`ContextHandler`](ref/Types#contexthandler) functions, including any app-provided `traceId`, `signature`, `antiReplay` and `custom` metadata that was included in the [`broadcast`](ref/Channel#broadcast) call.
 
 #### PrivateChannel Interface Compliance
@@ -691,7 +692,7 @@ There are three types of channels, which have different visibility and discovera
 
 Channels are interacted with via `broadcast` and `addContextListener` functions, allowing an application to send and receive Context objects via the channel. For User channels, these functions are provided on the Desktop Agent, e.g. [`fdc3.broadcast(context)`](ref/DesktopAgent#broadcast), and apply to channels joined via [`fdc3.joinUserChannel`](ref/DesktopAgent#joinuserchannel). For App channels, a channel object must be retrieved, via [`fdc3.getOrCreateChannel(channelName)`](ref/DesktopAgent#getorcreatechannel), which provides the functions, i.e. [`myChannel.broadcast(context)`](ref/Channel#broadcast) and [`myChannel.addContextListener(context)`](ref/Channel#addcontextlistener). For `PrivateChannels`, a channel object must also be retrieved, but via an intent raised with [`fdc3.raiseIntent(intent, context)`](ref/DesktopAgent#raiseintent) and returned as an [`IntentResult`](ref/Types#intentresult).
 
-Channel implementations SHOULD ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are also listening on the channel.
+Channel implementations SHOULD ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are also listening on the channel, unless that application has opted in via the [`interop.selfDelivery`](../app-directory/overview#application-interop-metadata) field of its AppD record. Where an application has opted in, it can distinguish its own broadcasts from those of other instances of the same application via the `source` field (which includes the originating `instanceId`) of the [`ContextMetadata`](ref/Metadata#contextmetadata) provided to its context handlers.
 
 ### Joining User Channels
 
@@ -754,7 +755,7 @@ await _desktopAgent.JoinUserChannel(redChannel.Id);
 
 Calling `fdc3.broadcast` will now route context to the joined channel.
 
-Channel implementations SHOULD ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel.
+Channel implementations SHOULD ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel, unless that application has opted in via the [`interop.selfDelivery`](../app-directory/overview#application-interop-metadata) field of its AppD record.
 
   > Prior to FDC3 2.0, 'user' channels were known as 'system' channels. They were renamed in FDC3 2.0 to reflect their intended usage, rather than the fact that they are created by system (which could also create 'app' channels). The `joinChannel` function was also renamed to `joinUserChannel` to clarify that it is only intended to be used to join 'user', rather than 'app', channels.
 

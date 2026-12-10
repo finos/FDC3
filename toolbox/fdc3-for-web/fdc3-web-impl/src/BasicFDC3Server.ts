@@ -81,7 +81,7 @@ export class DefaultFDC3Server extends BasicFDC3Server {
     heartbeatOptions: HeartbeatOptions = {}
   ) {
     const handlers: MessageHandler[] = [
-      new BroadcastHandler(userChannels),
+      new BroadcastHandler(userChannels, directory),
       new IntentHandler(directory, intentTimeoutMs),
       new OpenHandler(directory, openHandlerTimeoutMs),
     ];
