@@ -482,6 +482,19 @@ export const contexts: ContextItem[] = [
   },
   {
     uuid: uuidv4(),
+    id: 'Payment example',
+    template: {
+      type: 'fdc3.payment',
+      id: { reference: 'example-payment-001' },
+      amount: 125.5,
+      currency: 'USD',
+      debtor: { name: 'Example payer', account: 'example-debtor-account' },
+      creditor: { name: 'Example payee', account: 'example-creditor-account' },
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/payment.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
     id: 'Position example',
     template: {
       type: 'fdc3.position',
@@ -551,6 +564,54 @@ export const contexts: ContextItem[] = [
       },
     },
     schemaUrl: new URL('https://fdc3.finos.org/schemas/next/context/product.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
+    id: 'Security encrypted context example',
+    template: {
+      type: 'fdc3.security.encryptedContext',
+      originalType: 'fdc3.instrument',
+      id: { kid: 'example-key-id' },
+      encryptedPayload: 'ZXhhbXBsZS1wYXlsb2Fk',
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/security.encryptedContext.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
+    id: 'Security symmetric key request example',
+    template: {
+      type: 'fdc3.security.symmetricKeyRequest',
+      id: { kid: 'example-key-id' },
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/security.symmetricKeyRequest.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
+    id: 'Security symmetric key response example',
+    template: {
+      type: 'fdc3.security.symmetricKeyResponse',
+      id: { kid: 'example-key-id', pki: 'https://identity.example.com/jwks.json' },
+      wrappedKey: 'ZXhhbXBsZS13cmFwcGVkLWtleQ==',
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/security.symmetricKeyResponse.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
+    id: 'Security user example',
+    template: {
+      type: 'fdc3.security.user',
+      wrappedJwt: 'example-wrapped-jwt',
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/security.user.schema.json'),
+  },
+  {
+    uuid: uuidv4(),
+    id: 'Security user request example',
+    template: {
+      type: 'fdc3.security.userRequest',
+      aud: 'https://workbench.example.com',
+    },
+    schemaUrl: new URL('https://fdc3.finos.org/schemas/3.0/context/security.userRequest.schema.json'),
   },
   {
     uuid: uuidv4(),

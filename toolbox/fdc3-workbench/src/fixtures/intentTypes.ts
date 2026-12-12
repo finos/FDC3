@@ -12,6 +12,10 @@ export const intentTypes: Array<{ title: string; value: string }> = [
     value: 'CreateOrUpdateProfile',
   },
   {
+    title: 'GetUser',
+    value: 'GetUser',
+  },
+  {
     title: 'SendChatMessage',
     value: 'SendChatMessage',
   },
@@ -26,6 +30,10 @@ export const intentTypes: Array<{ title: string; value: string }> = [
   {
     title: 'StartEmail',
     value: 'StartEmail',
+  },
+  {
+    title: 'StartPayment',
+    value: 'StartPayment',
   },
   {
     title: 'ViewAnalysis',

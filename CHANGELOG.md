@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+* Added FDC3 3.0 payment and security context examples and the `StartPayment` and `GetUser` intents to the Workbench.
 
 ### Changed
 
