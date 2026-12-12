@@ -42,6 +42,26 @@ Scenario: Raising An Intent With Context To An Invalid Instance
       | intentEvent                   | fdc3.book                | returnBook         | App1                              | a1                                     | {null}                              | b1            | listenerApp | {null}                                    |
       | raiseIntentForContextResponse | {null}                   | {null}             | {null}                            | {null}                                 | returnBook                          | a1            | App1        | listenerApp                               |
 
+  Scenario: Raising An Intent With Context does not resolve to the raising instance by default
+    When "libraryApp/l1" is opened with connection id "l1"
+    And "libraryApp/l1" raises an intent with contextType "fdc3.magazine"
+    And "uuid-0" sends validate
+    And "libraryApp/0" registers an intent listener for "borrowMagazine"
+    Then messaging will have outgoing posts
+      | msg.matches_type              | msg.payload.intent | to.instanceId | msg.payload.intentResolution.source.instanceId |
+      | addIntentListenerResponse     | {null}             | 0             | {null}                                         |
+      | intentEvent                   | borrowMagazine     | 0             | {null}                                         |
+      | raiseIntentForContextResponse | {null}             | l1            | 0                                              |
+
+  Scenario: Raising An Intent With Context resolves to the raising instance when it opts in
+    Given "libraryApp" has selfDelivery "intents" set to "borrowMagazine"
+    When "libraryApp/l1" is opened with connection id "l1"
+    And "libraryApp/l1" raises an intent with contextType "fdc3.magazine"
+    Then messaging will have outgoing posts
+      | msg.matches_type              | msg.payload.intent | msg.payload.metadata.source.instanceId | to.instanceId | msg.payload.intentResolution.source.instanceId |
+      | intentEvent                   | borrowMagazine     | l1                                     | l1            | {null}                                         |
+      | raiseIntentForContextResponse | {null}             | {null}                                 | l1            | l1                                             |
+
   Scenario: Raising An Intent With Context To A Non-Running App
     When "App1/a1" raises an intent with contextType "fdc3.magazine" on app "libraryApp"
     And "uuid-0" sends validate

@@ -134,7 +134,16 @@
 			"fdc3.instrument"
 		  ]
 		}
-	  ]
+	  ],
+	  "selfDelivery": {
+		"intents": [
+		  "ViewChart"
+		],
+		"userChannels": true,
+		"appChannels": [
+		  "myApp.quotes"
+		]
+	  }
 	},
 	"localizedVersions": {
 	  "fr-FR": {

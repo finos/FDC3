@@ -95,6 +95,11 @@ export class BroadcastHandler implements MessageHandler {
   private readonly state: ChannelState[] = [];
   private readonly currentChannel: { [instanceId: string]: ChannelState } = {};
 
+  /**
+   * @param initialChannelState the channels available when the handler is created
+   * @param directory used to look up the broadcasting app's `interop.selfDelivery` setting. If omitted,
+   * `selfDelivery` is disabled and an app's own broadcasts are never delivered back to it.
+   */
   constructor(
     initialChannelState: ChannelState[],
     private readonly directory?: Directory

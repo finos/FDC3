@@ -227,7 +227,7 @@ export interface DesktopAgent {
   /**
    * Publishes context to other apps on the desktop.  Calling `broadcast` at the `DesktopAgent` scope will push the context to whatever _User Channel_ the app is joined to.  If the app is not currently joined to a channel, calling `fdc3.broadcast` will have no effect.  Apps can still directly broadcast and listen to context on any channel via the methods on the `Channel` class.
    *
-   * DesktopAgent implementations should ensure that context messages broadcast to a channel by an application joined to it should not be delivered back to that same application.
+   * DesktopAgent implementations should ensure that context messages broadcast to a channel by an application joined to it should not be delivered back to that same application, unless that application has opted in via the `interop.selfDelivery` field of its AppD record. Where an application has opted in, it can distinguish its own broadcasts from those of other instances of the same application via the `source` field (which includes the originating `instanceId`) of the `ContextMetadata` provided to its context handlers.
    *
    * If you are working with complex context types composed of other simpler types then you should broadcast
    * each individual type (starting with the simpler types, followed by the complex type) that you want other
@@ -258,6 +258,8 @@ export interface DesktopAgent {
    *
    * The desktop agent MUST resolve the correct app to target based on the provided intent name and context data. If multiple matching apps are found, the user MAY be presented with a Resolver UI allowing them to pick one, or another method of Resolution applied to select an app.
    * Alternatively, the specific app or app instance to target can also be provided. A list of valid target applications and instances can be retrieved via `findIntent`.
+   *
+   * When no target `app` is provided, the instance raising the intent SHOULD NOT be considered when resolving it (i.e. the intent will not be delivered back to the same instance), although other instances of the same application remain eligible. An application may opt in to having its own instances considered, for all intents or only those listed, via the `interop.selfDelivery` field of its AppD record. Targeted raises (where the `app` parameter names an application or a specific app instance) are unaffected and behave as before, even when they target the raising application or instance. If, for an untargeted raise, excluding the raising instance leaves no app able to resolve the intent, the promise MUST be rejected with a `ResolveError.NoAppsFound` error, except where `newInstance` is `false`, in which case the `ResolveError.TargetInstanceUnavailable` rule described below applies.
    *
    * If a target app for the intent cannot be found with the criteria provided or the user either closes the resolver UI or otherwise cancels resolution, the promise MUST be rejected with an `Error` object with a `message` chosen from the `ResolveError` enumeration, or (if connected to a Desktop Agent Bridge) the `BridgingError` enumeration. If a specific target `app` parameter was set, but either the app or app instance is not available, the promise MUST be rejected with an `Error` object with either the `ResolveError.TargetAppUnavailable` or `ResolveError.TargetInstanceUnavailable` string as its `message`. If an invalid context object is passed as an argument the promise MUST be rejected with an `Error` object with the `ResolveError.MalformedContext` string as its `message`.
    *
@@ -336,6 +338,8 @@ export interface DesktopAgent {
    * Alternatively, the specific app or app instance to target can also be provided, in which case the resolver SHOULD only offer intents supported by the specified application.
    *
    * Using `raiseIntentForContext` is similar to calling `findIntentsByContext`, and then raising an intent against one of the returned apps, except in this case the desktop agent has the opportunity to provide the user with a richer selection interface where they can choose both the intent and target app.
+   *
+   * As with `raiseIntent`, when no target `app` is provided, the instance raising the intent SHOULD NOT be considered when resolving it unless its application has opted in via the `interop.selfDelivery` field of its AppD record. Targeted raises are unaffected and behave as before. If excluding the raising instance leaves no app able to resolve the context, the promise MUST be rejected with a `ResolveError.NoAppsFound` error, except where `newInstance` is `false`, in which case the `ResolveError.TargetInstanceUnavailable` rule applies.
    *
    * As with `raiseIntent`, an optional `newInstance` parameter allows the caller to express how an instance of the target application should be selected: omitting it (`undefined` or `null`) applies the Desktop Agent's default behavior, `true` requests that a **new instance** be launched even if existing instances are available, and `false` requires that an **existing instance** be used (a new instance MUST NOT be launched and, if no suitable running instance is available, the promise MUST be rejected with an `Error` object with the `ResolveError.TargetInstanceUnavailable` string as its `message`). See `raiseIntent()` for full details.
    *

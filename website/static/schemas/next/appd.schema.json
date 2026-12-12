@@ -625,7 +625,7 @@
 			},
 			"selfDelivery": {
 			  "type": "object",
-			  "description": "Opts the application in to receiving its own context broadcasts and to having its own instance considered when resolving intents that it raises. By default, a Desktop Agent does not deliver an application instance's broadcasts back to it, and does not resolve an intent raised by an instance to that same instance (other instances of the same application remain eligible).\n\nEach property either takes the value `true`, to opt in to all intents or channels of that kind, or an array of names, to opt in to only those listed. Omit a property to retain the default behavior. Private Channels are not affected.",
+			  "description": "Opts the application in to receiving its own context broadcasts and to having its own instance considered when resolving intents that it raises. By default, a Desktop Agent does not deliver an application instance's broadcasts back to it, and does not resolve an intent raised by an instance without a target app to that same instance (other instances of the same application remain eligible, and raises that target a specific application or instance are unaffected).\n\nEach property either takes the value `true`, to opt in to all intents or channels of that kind, or an array of names, to opt in to only those listed. Omit a property to retain the default behavior. Private Channels are not affected.",
 			  "properties": {
 				"intents": {
 				  "description": "Intents that this application may resolve itself when it raises them: `true` for all intents, or an array of intent names.",
@@ -910,7 +910,16 @@
 					"fdc3.instrument"
 				  ]
 				}
-			  ]
+			  ],
+			  "selfDelivery": {
+				"intents": [
+				  "ViewChart"
+				],
+				"userChannels": true,
+				"appChannels": [
+				  "myApp.quotes"
+				]
+			  }
 			},
 			"localizedVersions": {
 			  "fr-FR": {

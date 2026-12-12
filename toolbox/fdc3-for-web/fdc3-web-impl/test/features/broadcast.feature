@@ -99,6 +99,32 @@ Feature: Relaying Broadcast messages
       | addContextListenerResponse | a1            |
       | broadcastResponse          | a1            |
 
+  Scenario: Broadcasting app receives its own App Channel broadcasts when it opts in to all App Channels
+    Given "App1" has selfDelivery "appChannels" set to "true"
+    When "App1/a1" creates or gets an app channel called "app-one"
+    And "App1/a1" adds a context listener on "app-one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "app-one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId |
+      | getOrCreateChannelResponse | {null}                | a1            |
+      | addContextListenerResponse | {null}                | a1            |
+      | broadcastEvent             | app-one               | a1            |
+      | broadcastResponse          | {null}                | a1            |
+
+  Scenario: Broadcasting app receives its own broadcast on a joined User Channel listener when it opts in
+    Given "App1" has selfDelivery "userChannels" set to "fdc3.instrument"
+    When "App1/a1" joins user channel "one"
+    And "App1/a1" adds a user-channel context listener with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId | msg.payload.metadata.source.instanceId |
+      | joinUserChannelResponse    | {null}                | a1            | {null}                                 |
+      | addContextListenerResponse | {null}                | a1            | {null}                                 |
+      | broadcastEvent             | one                   | a1            | a1                                     |
+      | broadcastResponse          | {null}                | a1            | {null}                                 |
+
   Scenario: Self delivery on User Channels does not apply to App Channels
     Given "App1" has selfDelivery "userChannels" set to "true"
     When "App1/a1" creates or gets an app channel called "app-one"
