@@ -25,8 +25,11 @@ export interface TitleWatcher {
 
 /**
  * Default `TitleWatcher` implementation that reads `document.title` and uses a
- * `MutationObserver` on the `<title>` element to detect changes. There is no
- * dedicated DOM event for title changes, so a MutationObserver is used instead.
+ * `MutationObserver` on `document.head` (or `document.documentElement`) to detect
+ * changes. There is no dedicated DOM event for title changes, so a
+ * MutationObserver is used instead. The whole subtree is observed, rather than the
+ * `<title>` element itself, so that changes are still detected if the `<title>`
+ * element is added later or replaced (e.g. by a framework).
  *
  * If the DOM is not available (e.g. in a non-browser environment) this watcher
  * becomes a no-op.
@@ -48,11 +51,7 @@ export class DomTitleWatcher implements TitleWatcher {
       return;
     }
 
-    const target =
-      globalThis.document.querySelector('title') ??
-      globalThis.document.head ??
-      globalThis.document.documentElement ??
-      null;
+    const target = globalThis.document.head ?? globalThis.document.documentElement ?? null;
 
     if (!target) {
       return;
@@ -72,10 +71,15 @@ export class DomTitleWatcher implements TitleWatcher {
 /**
  * Connectable that keeps the Desktop Agent informed of the proxy's page title by
  * sending a `updateInstanceMetadata` request whenever it changes. An initial
- * request is sent on connection. Empty (or whitespace-only) titles are never
- * sent, and duplicate titles are suppressed.
+ * request is sent on connection (without waiting for the Desktop Agent to reply).
+ * When the title becomes empty (or whitespace-only) the instance title is cleared
+ * by sending `instanceTitle: null`. Duplicate titles are suppressed.
+ *
+ * The page title always wins: it overwrites any `instanceTitle` that the app set
+ * explicitly via `updateInstanceMetadata`.
  */
 export class PageTitleSupport implements Connectable {
+  /** The last title sent; `null` means no title is set (the initial state, or cleared). */
   private lastSentTitle: string | null = null;
 
   constructor(
@@ -85,7 +89,10 @@ export class PageTitleSupport implements Connectable {
 
   async connect(): Promise<void> {
     this.watcher.start(() => this.sendTitle());
-    await this.sendTitle();
+    // Don't await the initial send: a Desktop Agent that doesn't support
+    // updateInstanceMetadata may never reply, which would otherwise delay
+    // getAgent() until the message exchange timeout. Errors are handled in sendTitle.
+    void this.sendTitle();
   }
 
   async disconnect(): Promise<void> {
@@ -93,12 +100,8 @@ export class PageTitleSupport implements Connectable {
   }
 
   private async sendTitle(): Promise<void> {
-    const title = this.watcher.getTitle()?.trim();
-
-    // Never send empty/whitespace-only titles.
-    if (!title) {
-      return;
-    }
+    // An empty/whitespace-only title clears the instance title.
+    const title = this.watcher.getTitle()?.trim() || null;
 
     // Suppress duplicate updates.
     if (title === this.lastSentTitle) {

@@ -264,8 +264,8 @@
             "type": "object",
             "properties": {
                 "instanceTitle": {
-                    "description": "A user-friendly title for this specific instance that can be used to render UI elements, such as a resolver or intent picker, to help distinguish it from other instances of the same application. Apps SHOULD include their application title within the instance title where appropriate, and Desktop Agents SHOULD display both the application title and the instance title when both are available.",
-                    "type": "string",
+                    "description": "A user-friendly title for this specific instance that can be used to render UI elements, such as a resolver or intent picker, to help distinguish it from other instances of the same application. Apps SHOULD include their application title within the instance title where appropriate, and Desktop Agents SHOULD display both the application title and the instance title when both are available. Set to `null` to clear a previously set instance title.",
+                    "type": ["string", "null"],
                     "title": "instanceTitle"
                 }
             },

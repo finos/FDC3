@@ -106,6 +106,21 @@ Feature: Find Intent API
       | msg.payload.appIntent.apps[0].appId | msg.payload.appIntent.apps[0].instanceId |
       | libraryApp                          | {empty}                                  |
 
+  Scenario: Find Intent includes instance metadata for running instances
+    When "App1/b1" sets instance metadata with title "Returns desk"
+    And "App1/a1" finds intents with intent "returnBook" and contextType "fdc3.book" and result type "{empty}"
+    Then messaging will have outgoing posts
+      | msg.matches_type   | msg.payload.appIntent.apps[1].instanceId | msg.payload.appIntent.apps[1].instanceMetadata.instanceTitle |
+      | findIntentResponse | b1                                       | Returns desk                                                 |
+
+  Scenario: Find Intents by Context includes instance metadata for running instances
+    When "bakeryApp/b3" sets instance metadata with title "Bakery stock"
+    And "butcherApp/b2" sets instance metadata with title "Butcher stock"
+    And "App/a1" finds intents with contextType "fdc3.product"
+    Then messaging will have outgoing posts
+      | msg.matches_type             | msg.payload.appIntents[0].apps[1].instanceId | msg.payload.appIntents[0].apps[1].instanceMetadata.instanceTitle | msg.payload.appIntents[0].apps[3].instanceId | msg.payload.appIntents[0].apps[3].instanceMetadata.instanceTitle |
+      | findIntentsByContextResponse | b3                                           | Bakery stock                                                     | b2                                           | Butcher stock                                                    |
+
   Scenario: Disconnecting The Intent Listener
     When "App1/b1" unsubscribes an intent listener with id "uuid3"
     And "App1/a1" finds intents with intent "returnBook" and contextType "fdc3.book" and result type "{empty}"

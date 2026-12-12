@@ -19,8 +19,10 @@ export interface InstanceMetadata {
    *  For example, an app displaying a stock chart might set this to the name of the instrument being displayed.
    *
    *  Apps SHOULD include their application title (`AppMetadata.title`) within the instance title where appropriate,
-   *  and Desktop Agents SHOULD display both the application title and the instance title when both are available. */
-  readonly instanceTitle?: string;
+   *  and Desktop Agents SHOULD display both the application title and the instance title when both are available.
+   *
+   *  Pass `null` to `updateInstanceMetadata` to clear a previously set instance title. */
+  readonly instanceTitle?: string | null;
 
   /** Additional, implementation-specific metadata fields. The FDC3 Standard does not define the meaning of any
    *  fields other than `instanceTitle`, so apps SHOULD NOT rely on Desktop Agents recognizing or displaying them. */

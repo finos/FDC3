@@ -71,8 +71,11 @@ export type GetAgentType = (params?: GetAgentParams) => Promise<DesktopAgent>;
  * automatically keep the Desktop Agent's instance metadata `instanceTitle` in sync with
  * the page title (`document.title`). When enabled (the default), an initial
  * `updateInstanceMetadata` request is sent on connection and further requests are
- * sent whenever the page title changes. Empty or whitespace-only titles are
- * never sent. Defaults to `true`. Set to `false` to disable this behavior.
+ * sent whenever the page title changes. If the page title becomes empty (or
+ * whitespace-only), `instanceTitle` is cleared (sent as `null`). The page title
+ * always wins: it overwrites any `instanceTitle` the app has set explicitly via
+ * `updateInstanceMetadata`, so apps that want to set their own instance title
+ * should pass `syncPageTitle: false`. Defaults to `true`.
  * Only applies to Desktop Agent Proxy (browser-based) connections; it is
  * ignored by Desktop Agent Preload (container) implementations.
  *

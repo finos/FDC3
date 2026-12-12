@@ -1220,7 +1220,7 @@ const typeMap: any = {
     ],
     false
   ),
-  InstanceMetadata: o([{ json: 'instanceTitle', js: 'instanceTitle', typ: u(undefined, '') }], 'any'),
+  InstanceMetadata: o([{ json: 'instanceTitle', js: 'instanceTitle', typ: u(undefined, u(null, '')) }], 'any'),
   Image: o(
     [
       { json: 'label', js: 'label', typ: u(undefined, '') },

@@ -337,10 +337,12 @@ export class OpenHandler implements MessageHandler {
   ): void {
     const details = serverContext.getInstanceDetails(from.instanceId);
     if (details != null) {
-      details.instanceMetadata = {
-        ...details.instanceMetadata,
-        ...request.payload.instanceMetadata,
-      };
+      // merge the supplied fields into the stored metadata; a field set to null is cleared
+      const merged: Record<string, unknown> = { ...details.instanceMetadata, ...request.payload.instanceMetadata };
+      Object.keys(merged)
+        .filter(key => merged[key] === null)
+        .forEach(key => delete merged[key]);
+      details.instanceMetadata = merged;
       serverContext.setInstanceDetails(from.instanceId, details);
       successResponse(serverContext, request, from, {}, 'updateInstanceMetadataResponse');
     } else {

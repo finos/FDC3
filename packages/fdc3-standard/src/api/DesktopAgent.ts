@@ -672,10 +672,12 @@ export interface DesktopAgent {
    * Updates the instance metadata for the calling application instance.
    *
    * The provided metadata will be merged with any existing instance metadata held by the Desktop Agent
-   * for this instance, replacing any previously set fields with the same keys.
-   * The updated metadata will then be returned in the `instanceMetadata` field of `AppMetadata` objects
-   * returned by `findIntent`, `findIntentsByContext`, `getAppMetadata` and other API calls that return
-   * `AppMetadata` for this instance.
+   * for this instance, replacing any previously set fields with the same keys. Setting a field to `null`
+   * (e.g. `{ instanceTitle: null }`) clears it.
+   * The updated metadata SHOULD then be returned in the `instanceMetadata` field of `AppMetadata` objects
+   * that describe this instance, as returned by `findInstances`, `getAppMetadata`, `getInfo` (in
+   * `ImplementationMetadata.appMetadata`), `findIntent` and `findIntentsByContext`, and in the `AppIntent`
+   * data used to resolve `raiseIntent` and `raiseIntentForContext` calls (e.g. in an intent resolver UI).
    *
    * This allows an application to provide instance-specific information, such as a title describing
    * the content currently being displayed, that can be used to disambiguate instances in UI elements
@@ -687,6 +689,9 @@ export interface DesktopAgent {
    *
    * // Update the title when the displayed content changes
    * await fdc3.updateInstanceMetadata({ instanceTitle: "MSFT Stock Chart" });
+   *
+   * // Clear the title
+   * await fdc3.updateInstanceMetadata({ instanceTitle: null });
    * ```
    */
   updateInstanceMetadata(metadata: InstanceMetadata): Promise<void>;

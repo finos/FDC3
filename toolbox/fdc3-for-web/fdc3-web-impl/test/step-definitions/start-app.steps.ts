@@ -202,6 +202,25 @@ When('{string} sets instance metadata with title {string}', (world: CustomWorld,
   world.server.receive(message, uuid);
 });
 
+When('{string} clears its instance title', (world: CustomWorld, appStr: string) => {
+  const from = createMeta(world, appStr);
+  const uuid = world.sc.getInstanceUUID(from.source)!;
+  const message: UpdateInstanceMetadataRequest = {
+    type: 'updateInstanceMetadataRequest',
+    meta: from,
+    payload: {
+      instanceMetadata: {
+        instanceTitle: null,
+      },
+    },
+  };
+  world.server.receive(message, uuid);
+});
+
+Then('the stored instance metadata for {string} is empty', (world: CustomWorld, instanceId: string) => {
+  expect(world.sc.getInstanceDetails(instanceId)?.instanceMetadata).toEqual({});
+});
+
 When(
   '{string} requests metadata for {string} with instanceId {string}',
   (world: CustomWorld, appStr: string, open: string, instanceId: string) => {

@@ -30,7 +30,7 @@ class InfoStore {
         name: 'getInfo',
         type: 'error',
         variant: 'code',
-        body: JSON.stringify(e, null, 4),
+        body: e instanceof Error ? e.message : String(e),
       });
     }
   }
@@ -68,7 +68,7 @@ class InfoStore {
         type: 'error',
         value: title,
         variant: 'code',
-        body: JSON.stringify(e, null, 4),
+        body: e instanceof Error ? e.message : String(e),
       });
     }
   }

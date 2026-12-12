@@ -527,9 +527,10 @@ export interface InstanceMetadata {
    * such as a resolver or intent picker, to help distinguish it from other instances of the
    * same application. Apps SHOULD include their application title within the instance title
    * where appropriate, and Desktop Agents SHOULD display both the application title and the
-   * instance title when both are available.
+   * instance title when both are available. Set to `null` to clear a previously set instance
+   * title.
    */
-  instanceTitle?: string;
+  instanceTitle?: null | string;
   [property: string]: any;
 }
 

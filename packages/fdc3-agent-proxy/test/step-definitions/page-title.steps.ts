@@ -61,6 +61,31 @@ When('page title support is connected to a failing agent', async (world: CustomW
   await support.connect();
 });
 
+When('page title support is connected to an agent that never replies', async (world: CustomWorld) => {
+  const received: unknown[] = [];
+  const silentAppSupport = {
+    updateInstanceMetadata: (metadata: unknown) => {
+      received.push(metadata);
+      return new Promise<void>(() => {});
+    },
+  } as unknown as AppSupport;
+  world.props['silentAgentReceived'] = received;
+  const support = new PageTitleSupport(silentAppSupport, world.props['titleWatcher']);
+  world.props['pageTitleSupport'] = support;
+  world.props['connectResult'] = await Promise.race([
+    support.connect().then(() => 'connected'),
+    new Promise(resolve => setTimeout(() => resolve('timed out'), 100)),
+  ]);
+});
+
+Then('page title support connected within 100ms', (world: CustomWorld) => {
+  expect(world.props['connectResult']).toBe('connected');
+});
+
+Then('the agent that never replies received the title {string}', (world: CustomWorld, title: string) => {
+  expect(world.props['silentAgentReceived']).toEqual([{ instanceTitle: title }]);
+});
+
 When('the page title changes to {string}', (world: CustomWorld, title: string) => {
   (world.props['titleWatcher'] as FakeTitleWatcher).setTitle(title);
 });

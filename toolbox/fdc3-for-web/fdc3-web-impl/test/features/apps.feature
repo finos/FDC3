@@ -144,6 +144,15 @@ Feature: Opening and Requesting App Details
       | updateInstanceMetadataResponse       | {null}                                         | a1            |
       | getAppMetadataResponse            | AAPL Stock Chart                               | a1            |
 
+  Scenario: Setting the instance title to null clears it
+    When "libraryApp/a1" sets instance metadata with title "AAPL Stock Chart"
+    And "libraryApp/a1" clears its instance title
+    Then messaging will have outgoing posts
+      | msg.matches_type               | msg.payload.error | to.instanceId |
+      | updateInstanceMetadataResponse | {null}            | a1            |
+      | updateInstanceMetadataResponse | {null}            | a1            |
+    And the stored instance metadata for "a1" is empty
+
   Scenario: Setting instance metadata and retrieving it via getInfo
     When "libraryApp/a1" sets instance metadata with title "AAPL Stock Chart"
     And "libraryApp/a1" requests info on the DesktopAgent

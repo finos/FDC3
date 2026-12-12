@@ -24,7 +24,7 @@ interface DesktopAgent {
   // apps
   open(app: AppIdentifier, context?: Context | null, metadata?: AppProvidableContextMetadata): Promise<AppIdentifier>;
   close(): Promise<void>;
-  findInstances(app: AppIdentifier): Promise<Array<AppIdentifier>>;
+  findInstances(app: AppIdentifier): Promise<Array<AppMetadata>>;
   getAppMetadata(app: AppIdentifier): Promise<AppMetadata>;
   updateInstanceMetadata(metadata: InstanceMetadata): Promise<void>;
 
@@ -67,7 +67,7 @@ interface IDesktopAgent
     // Apps
     Task<IAppIdentifier> Open(IAppIdentifier app, IContext? context = null, IAppProvidableContextMetadata? metadata = null);
     Task Close();
-    Task<IEnumerable<IAppIdentifier>> FindInstances(IAppIdentifier app);
+    Task<IEnumerable<IAppMetadata>> FindInstances(IAppIdentifier app);
     Task<IAppMetadata> GetAppMetadata(IAppIdentifier app);
     Task UpdateInstanceMetadata(IInstanceMetadata metadata);
 
@@ -119,7 +119,7 @@ type DesktopAgent struct {}
 type IDesktopAgent interface {
     // Apps
     Open(appIdentifier AppIdentifier, context *IContext, metadata *AppProvidableContextMetadata) <-chan Result[AppIdentifier]
-    FindInstances(appIdentifier AppIdentifier) <-chan Result[[]AppIdentifier]
+    FindInstances(appIdentifier AppIdentifier) <-chan Result[[]AppMetadata]
     GetAppMetadata(appIdentifier AppIdentifier) <-chan Result[AppIdentifier]
     Close() <-chan Result[any]
     UpdateInstanceMetadata(metadata InstanceMetadata) <-chan Result[any]
@@ -944,21 +944,21 @@ desktopAgent.AddIntentListener("QuoteStream", func(context IContext, contextMeta
 <TabItem value="ts" label="TypeScript/JavaScript">
 
 ```ts
-findInstances(app: AppIdentifier): Promise<Array<AppIdentifier>>;
+findInstances(app: AppIdentifier): Promise<Array<AppMetadata>>;
 ```
 
 </TabItem>
 <TabItem value="dotnet" label=".NET">
 
 ```csharp
-Task<IEnumerable<IAppIdentifier>> FindInstances(IAppIdentifier app);
+Task<IEnumerable<IAppMetadata>> FindInstances(IAppIdentifier app);
 ```
 
 </TabItem>
 <TabItem value="golang" label="Go">
 
 ```go
-func (desktopAgent *DesktopAgent) FindInstances(appIdentifier AppIdentifier) <-chan Result[[]AppIdentifier] {
+func (desktopAgent *DesktopAgent) FindInstances(appIdentifier AppIdentifier) <-chan Result[[]AppMetadata] {
   // Implementation here
 }
 
@@ -971,6 +971,8 @@ Find all the available instances for a particular application.
 
 If the application is not known to the agent, the returned promise should be rejected with the `ResolveError.NoAppsFound` error message. However, if the application is known but there are no instances of the specified app the returned promise should resolve to an empty array.
 
+Each returned [`AppMetadata`](Types#appmetadata) object includes the `instanceId` of the running instance and, where the instance has set it via [`updateInstanceMetadata`](#updateinstancemetadata), its `instanceMetadata` (e.g. an `instanceTitle`), allowing instances of the same application to be distinguished in UI elements such as a resolver.
+
 If the request fails for another reason, the promise MUST be rejected with an `Error` Object with a `message` chosen from the [`ResolveError`](Errors#resolveerror) enumeration, or (if connected to a Desktop Agent Bridge) the [`BridgingError`](Errors#bridgingerror) enumeration.
 
 **Example:**
@@ -981,6 +983,9 @@ If the request fails for another reason, the promise MUST be rejected with an `E
 ```js
 // Retrieve a list of instances of an application
 let instances = await fdc3.findInstances({appId: "MyAppId"});
+
+// Display the instance-specific title, where set, to distinguish instances
+let title = instances[0].instanceMetadata?.instanceTitle;
 
 // Target a raised intent at a specific instance
 let resolution = fdc3.raiseIntent("ViewInstrument", context, instances[0]);
@@ -2428,9 +2433,9 @@ func (desktopAgent *DesktopAgent) UpdateInstanceMetadata(metadata InstanceMetada
 </TabItem>
 </Tabs>
 
-Updates the [`InstanceMetadata`](Metadata#instancemetadata) for the calling application instance.
+Updates the [`InstanceMetadata`](Types#instancemetadata) for the calling application instance.
 
-The provided metadata MUST be merged with any existing instance metadata held by the Desktop Agent for this instance, replacing any previously set fields with the same keys. The updated metadata MUST then be returned in the `instanceMetadata` field of [`AppMetadata`](Metadata#appmetadata) objects returned by [`findInstances`](#findinstances), [`getAppMetadata`](#getappmetadata) and other API calls that return `AppMetadata` for this instance.
+The provided metadata MUST be merged with any existing instance metadata held by the Desktop Agent for this instance, replacing any previously set fields with the same keys. Setting a field to `null` (e.g. `{ instanceTitle: null }`) clears it. The updated metadata SHOULD then be returned in the `instanceMetadata` field of [`AppMetadata`](Types#appmetadata) objects that describe this instance, as returned by [`findInstances`](#findinstances), [`getAppMetadata`](#getappmetadata), [`getInfo`](#getinfo) (in `ImplementationMetadata.appMetadata`), [`findIntent`](#findintent) and [`findIntentsByContext`](#findintentsbycontext), and in the `AppIntent` data used to resolve [`raiseIntent`](#raiseintent) and [`raiseIntentForContext`](#raiseintentforcontext) calls (e.g. in an intent resolver UI).
 
 This allows an application to provide instance-specific information, such as a title describing the content currently being displayed, that can be used to disambiguate instances in UI elements such as a resolver or intent picker.
 
@@ -2445,6 +2450,9 @@ await fdc3.updateInstanceMetadata({ instanceTitle: "AAPL Stock Chart" });
 
 // Update the title when the displayed content changes
 await fdc3.updateInstanceMetadata({ instanceTitle: "MSFT Stock Chart" });
+
+// Clear the title
+await fdc3.updateInstanceMetadata({ instanceTitle: null });
 ```
 
 </TabItem>
@@ -2466,7 +2474,7 @@ result := <-desktopAgent.UpdateInstanceMetadata(InstanceMetadata{InstanceTitle: 
 
 **See also:**
 
-- [`InstanceMetadata`](Metadata#instancemetadata)
-- [`AppMetadata`](Metadata#appmetadata)
+- [`InstanceMetadata`](Types#instancemetadata)
+- [`AppMetadata`](Types#appmetadata)
 - [`getAppMetadata()`](#getappmetadata)
 - [`findInstances()`](#findinstances)

@@ -119,7 +119,6 @@ An FDC3 Standard compliant Desktop Agent implementation **MUST**:
   - [`open`](ref/DesktopAgent#open)
   - [`raiseIntent`](ref/DesktopAgent#raiseintent)
   - [`raiseIntentForContext`](ref/DesktopAgent#raiseintentforcontext)
-  - [`updateInstanceMetadata`](ref/DesktopAgent#updateinstancemetadata)
 - Provide a method of resolving ambiguous intents (i.e. those that might be resolved by multiple applications) or unspecified intents (calls to `raiseIntentForContext` that return multiple options), such as a resolver UI.
   - Intent resolution MUST take into account any specified input or return context types
   - Requests for resolution to apps returning a channel MUST include any apps that are registered as returning a channel with a specific type.
@@ -147,6 +146,7 @@ An FDC3 Standard compliant Desktop Agent implementation **SHOULD**:
 - Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel.
 - Prevent external apps from listening or publishing on a [`PrivateChannel`](ref/PrivateChannel) that they did not request or provide.
 - Enforce compliance with the expected behavior of intents (where Intents specify a contract that is enforceable by schema, for example, return object types) and return an error if the interface is not met.
+- Implement the [`updateInstanceMetadata`](ref/DesktopAgent#updateinstancemetadata) Desktop Agent API function and return the stored [`InstanceMetadata`](ref/Types#instancemetadata) in the `instanceMetadata` field of [`AppMetadata`](ref/Types#appmetadata) objects that describe the calling instance.
 
 An FDC3 Standard compliant Desktop Agent implementation **MAY**:
 
