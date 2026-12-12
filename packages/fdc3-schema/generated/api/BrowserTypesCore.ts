@@ -3380,10 +3380,6 @@ export interface IntentResultRequest {
 
 /**
  * The message payload typically contains the arguments to FDC3 API functions.
- *
- * Sent instead of a result when the intent handler throws an error, returns a rejected
- * promise, or does not return a valid result. The Desktop Agent forwards the error to the
- * raising app via raiseIntentResultResponse.
  */
 export interface IntentResultRequestPayload {
   /**

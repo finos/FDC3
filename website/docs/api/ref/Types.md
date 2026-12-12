@@ -1429,6 +1429,12 @@ interface IntentResolution {
    *
    *  For `Channel` or `void` results, only Desktop Agent generated metadata
    *  is returned.
+   *
+   *  If an error occurs (i.e. an error is thrown by the handler function,
+   *  the promise it returns is rejected, or the promise resolved to an invalid
+   *  type) then the Desktop Agent MUST reject the promise returned by the
+   *  `getResultMetadata()` function of the `IntentResolution` with a string from
+   *  the `ResultError` enumeration.
    */
   getResultMetadata(): Promise<ContextMetadata>;
 }
@@ -1627,6 +1633,8 @@ Retrieves a promise that will resolve to [`ContextMetadata`](#contextmetadata) f
 When the intent handler returns a [`ContextWithMetadata`](#contextwithmetadata) result, any app-provided metadata fields (`traceId`, `signature`, `custom`) are merged with the Desktop Agent generated fields, with the Desktop Agent's `traceId` taking precedence.
 
 For `Channel` or `void` results, only Desktop Agent generated metadata is returned.
+
+If an error occurs (i.e. an error is thrown by the handler function, the promise it returns is rejected, or the promise resolved to an invalid type) then the Desktop Agent MUST reject the promise returned by `getResultMetadata()` with a string from the `ResultError` enumeration, in the same way as `getResult()`.
 
 **See also:**
 

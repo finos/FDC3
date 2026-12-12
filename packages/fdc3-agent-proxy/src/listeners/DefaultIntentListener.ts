@@ -77,7 +77,7 @@ export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIn
   private sendIntentResult(
     m: IntentEvent,
     outcome: Pick<IntentResultRequest['payload'], 'intentResult' | 'metadata' | 'error'>
-  ): Promise<IntentResultResponse> {
+  ): Promise<void> {
     const request: IntentResultRequest = {
       type: 'intentResultRequest',
       meta: {
@@ -91,7 +91,12 @@ export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIn
       },
     };
 
-    return this.messaging.exchange<IntentResultResponse>(request, 'intentResultResponse', this.messageExchangeTimeout);
+    return this.messaging
+      .exchange<IntentResultResponse>(request, 'intentResultResponse', this.messageExchangeTimeout)
+      .then(
+        () => undefined,
+        e => Logger.error(`Failed to send the result of the intent handler for ${this.intent}`, e)
+      );
   }
 
   private async handleIntentResult(done: unknown, m: IntentEvent) {
@@ -112,13 +117,8 @@ export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIn
     }
 
     const { result, appMetadata } = unwrapIntentResult(raw);
-    const intentResult = convertIntentResult(result);
-    if (intentResult == null) {
-      Logger.error(`Intent handler for ${this.intent} resolved to an invalid result`, raw);
-      return this.sendIntentResult(m, { error: ResultError.NoResultReturned });
-    }
     return this.sendIntentResult(m, {
-      intentResult,
+      intentResult: convertIntentResult(result),
       ...(appMetadata !== undefined && { metadata: appMetadata }),
     });
   }
@@ -136,16 +136,10 @@ function unwrapIntentResult(raw: unknown): {
   return { result: raw, appMetadata: undefined };
 }
 
-/**
- * Converts a handler's result to its wire format, or returns undefined when the result is not
- * void, a Context or a Channel.
- */
 function convertIntentResult(result: unknown): IntentResultRequest['payload']['intentResult'] {
-  if (result == null) {
+  if (!result) {
+    //consider any falsy result to be void...
     return {}; // void result
-  }
-  if (typeof result !== 'object' || typeof (result as { type?: unknown }).type !== 'string') {
-    return undefined;
   }
   const intentResult = result as Exclude<IntentResolutionResult, void>;
   switch (intentResult.type) {

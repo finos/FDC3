@@ -230,7 +230,7 @@ The `intentResultRequest` payload includes an optional `metadata` field of type 
 If the intent handler does not produce a valid result, the agent-proxy MUST send an `intentResultRequest` with an `IntentResultRequestErrorPayload` in place of the result. Its `error` field carries a [`ResultError`](../ref/Errors#resulterror) value:
 
 - `IntentHandlerRejected` when the intent handler throws an error or returns a promise that rejects.
-- `NoResultReturned` when the intent handler returns something other than a promise or void, or its promise resolves to something other than a `Context`, a `Channel` or void.
+- `NoResultReturned` when the intent handler returns something other than a promise or void.
 
 The Desktop Agent MUST forward the error to the raising app in the `error` field of the `raiseIntentResultResponse`, and the raising app's agent-proxy MUST reject the promises returned by `IntentResolution.getResult()` and `IntentResolution.getResultMetadata()` with it. The Desktop Agent still responds to the resolving app with an `intentResultResponse`:
 
@@ -244,6 +244,12 @@ sequenceDiagram
     DesktopAgent ->> AppB: intentResultResponse
     DesktopAgent ->> AppA: raiseIntentResultResponse (error: IntentHandlerRejected)
 ```
+
+:::note
+
+Desktop Agents implementing FDC3 3.0.x or earlier ignore the `error` field of the `intentResultRequest` payload. When an app using an agent-proxy that sends the error payload is connected to such a Desktop Agent, a failed intent handler is forwarded to the raising app as a `void` result, so `getResult()` resolves to `void` instead of rejecting. Desktop Agents MUST forward the error payload as described above.
+
+:::
 
 Request and response for removing the intent listener ([`Listener.unsubscribe()`](../ref/Types#listener)):
 

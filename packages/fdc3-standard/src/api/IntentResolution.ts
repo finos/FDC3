@@ -74,6 +74,13 @@ export interface IntentResolution {
    *
    * For `Channel` or `void` results, only Desktop Agent generated metadata
    * is returned.
+   *
+   * If an error occurs (i.e. an error is thrown by the handler function,
+   * the promise it returns is rejected, or the promise resolved to an invalid
+   * type) then the Desktop Agent MUST reject the promise returned by the
+   * `getResultMetadata()` function of the `IntentResolution` with a string from
+   * the `ResultError` enumeration, or (if connected to a Desktop Agent
+   * Bridge) the `BridgingError` enumeration.
    */
   getResultMetadata(): Promise<ContextMetadata>;
 }

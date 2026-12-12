@@ -12,7 +12,7 @@ export class IntentResult implements AutomaticResponse {
         ...intentRequest.meta,
         responseUuid: m.createUUID(),
       },
-      payload: {},
+      payload: m.intentResultShouldFail ? { error: 'AgentDisconnected' } : {},
       type: 'intentResultResponse',
     };
 

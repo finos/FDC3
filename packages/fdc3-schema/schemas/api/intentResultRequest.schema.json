@@ -64,7 +64,6 @@
 		"IntentResultRequestErrorPayload": {
 			"title": "IntentResult Request Error Payload",
 			"type": "object",
-			"description": "Sent instead of a result when the intent handler throws an error, returns a rejected promise, or does not return a valid result. The Desktop Agent forwards the error to the raising app via raiseIntentResultResponse.",
 			"properties": {
 				"intentEventUuid": {
 					"title": "IntentEvent UUID",

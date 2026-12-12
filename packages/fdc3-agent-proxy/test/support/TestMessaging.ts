@@ -113,6 +113,7 @@ export class TestMessaging extends AbstractMessaging {
   readonly channelState: { [key: string]: Context[] };
   currentChannel: Channel | null = null;
   closeShouldFail = false;
+  intentResultShouldFail = false;
 
   readonly automaticResponses: AutomaticResponse[];
 

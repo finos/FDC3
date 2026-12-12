@@ -248,6 +248,10 @@ Given('{string} returns a non-promise value', (world: CustomWorld, intentHandler
   world.props[intentHandlerName] = () => ({ type: 'fdc3.returned-intent' });
 });
 
+Given('the Desktop Agent replies to intentResultRequest with an error', (world: CustomWorld) => {
+  world.messaging!.intentResultShouldFail = true;
+});
+
 Given('{string} resolves to {string}', (world: CustomWorld, intentHandlerName: string, value: string) => {
   world.props[intentHandlerName] = async () => JSON.parse(value);
 });
