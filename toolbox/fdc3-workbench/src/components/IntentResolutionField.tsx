@@ -10,6 +10,7 @@ import { ChannelField } from './ChannelField.js';
 import appChannelStore, { Fdc3ChannelRecord } from '../store/AppChannelStore.js';
 import privateChannelStore from '../store/PrivateChannelStore.js';
 import { IntentResolution } from '../utility/Fdc3Api.js';
+import systemLogStore from '../store/SystemLogStore.js';
 import { AppIdentifier, Channel, PrivateChannel } from '@finos/fdc3';
 
 const classes = {
@@ -27,8 +28,10 @@ export const IntentResolutionField = observer(
   ({
     data,
     handleTabChange,
+    logName = 'raiseIntent',
   }: {
     data: IntentResolution;
+    logName?: 'raiseIntent' | 'raiseIntentForContext';
     handleTabChange: (event: React.ChangeEvent<object> | null, newValue: number, contextName?: string) => void;
   }) => {
     const [resolutionResult, setResolutionResult] = useState<string | null>('pending...');
@@ -70,8 +73,12 @@ export const IntentResolutionField = observer(
           }
         }
       } catch (error) {
-        if (`${error}`.includes('NoResultReturned')) setResolutionResult('<void>');
-        else setResolutionResult(`${error}`);
+        setResolutionResult(`Error: ${error}`);
+        systemLogStore.addLog({
+          name: logName,
+          type: 'error',
+          value: `${source.appId} returned a result error: ${error}`,
+        });
         console.error(`${source.appId} returned a result error: ${error}`);
       }
     };
