@@ -12,6 +12,7 @@ import {
   getWorkbenchAgent,
   IntentResolution,
   IntentTargetOption,
+  supportsContextFreeIntents,
 } from '../utility/Fdc3Api.js';
 import { toJS } from 'mobx';
 import {
@@ -188,6 +189,9 @@ export const Intents = observer(
     const [targetApp, setTargetApp] = useState<string>('None');
     const [contextTargetApp, setContextTargetApp] = useState<string>('None');
     const [raiseIntentContext, setRaiseIntentContext] = useState<ContextType | null>(null);
+    const [noContext, setNoContext] = useState(false);
+    const [supportsNoContext, setSupportsNoContext] = useState(false);
+    const intentContext = noContext ? undefined : raiseIntentContext;
     const [raiseIntentWithContextContext, setRaiseIntentWithContextContext] = useState<ContextType | null>(null);
     const [intentError, setIntentError] = useState<string | false>(false);
     const [intentResolution, setIntentResolution] = useState<IntentResolution | undefined | null>(null);
@@ -212,11 +216,17 @@ export const Intents = observer(
     const [listenerContext, setListenerContext] = useState<ContextType | null>(null);
     const listenerContextRef = useRef<ContextTemplatesHandle>(null);
 
+    const handleNoContextChange = (event: ChangeEvent<HTMLInputElement>) => {
+      setNoContext(event.target.checked);
+    };
+
     const handleRaiseIntent = async () => {
       setIntentResolution(null);
       if (!intentValue) {
         setRaiseIntentError('Enter intent name');
-      } else if (!raiseIntentContext) {
+      } else if (noContext && !supportsNoContext) {
+        setRaiseIntentError('Raising an intent without a context requires FDC3 3.0 or later');
+      } else if (intentContext === null) {
         setRaiseIntentError('Select a context first');
       } else {
         if (targetApp && targetApp != 'None') {
@@ -224,7 +234,7 @@ export const Intents = observer(
             const targetObj = JSON.parse(targetApp);
             const target = targetObj as AppMetadata;
 
-            setIntentResolution(await intentStore.raiseIntent(intentValue.value, raiseIntentContext, target));
+            setIntentResolution(await intentStore.raiseIntent(intentValue.value, intentContext, target));
             setRaiseIntentError('');
             return;
           } catch (e) {
@@ -233,7 +243,7 @@ export const Intents = observer(
           }
         }
         //allow failover to raise without target if we were unable to parse it
-        setIntentResolution(await intentStore.raiseIntent(intentValue.value, raiseIntentContext));
+        setIntentResolution(await intentStore.raiseIntent(intentValue.value, intentContext));
         setRaiseIntentError('');
       }
     };
@@ -326,12 +336,12 @@ export const Intents = observer(
       const fetchAppsAndInstances = async () => {
         if (!intentValue) {
           setRaiseIntentError('Enter intent name');
-        } else if (!raiseIntentContext) {
+        } else if (intentContext === null || (noContext && !supportsNoContext)) {
           setRaiseIntentError('Select a context first');
         } else {
           const intentTargetOptions: IntentTargetOption[] = await getTargetOptions(
             intentValue.value,
-            toJS(raiseIntentContext)
+            toJS(intentContext)
           );
 
           if (intentTargetOptions.length === 0) {
@@ -537,16 +547,52 @@ export const Intents = observer(
     };
 
     useEffect(() => {
+      let active = true;
+      let pending = false;
+      const refreshSupport = async () => {
+        if (pending) return;
+        pending = true;
+        let supported = false;
+        try {
+          const agent = await getWorkbenchAgent();
+          supported = supportsContextFreeIntents((await agent.getInfo()).fdc3Version);
+        } catch {
+          // Unknown or disconnected agents must not enable context-free intents.
+        } finally {
+          pending = false;
+        }
+        if (active) {
+          setSupportsNoContext(supported);
+          if (!supported) setNoContext(false);
+        }
+      };
+      void refreshSupport();
+      const timer = window.setInterval(refreshSupport, 5000);
+      window.addEventListener('focus', refreshSupport);
+      return () => {
+        active = false;
+        window.clearInterval(timer);
+        window.removeEventListener('focus', refreshSupport);
+      };
+    }, []);
+
+    useEffect(() => {
       setIntentValue(null);
+      setRaiseIntentError(false);
+      setIntentsForContext(null);
+      setUseTargets(false);
+      clearTargets();
+      let active = true;
       const fetchIntents = async () => {
         try {
-          if (!raiseIntentContext) {
+          if (!raiseIntentContext || noContext) {
             return;
           }
           setRaiseIntentError(false);
           const appIntents = await getWorkbenchAgent().then(agent =>
             agent.findIntentsByContext(toJS(raiseIntentContext))
           );
+          if (!active) return;
 
           setUseTargets(false);
           clearTargets();
@@ -562,12 +608,16 @@ export const Intents = observer(
             setIntentsForContext(options);
           }
         } catch {
+          if (!active) return;
           setIntentsForContext([]);
           setRaiseIntentError('no intents found');
         }
       };
       fetchIntents();
-    }, [raiseIntentContext]);
+      return () => {
+        active = false;
+      };
+    }, [raiseIntentContext, noContext]);
 
     useEffect(() => {
       if (!intentValue) {
@@ -603,7 +653,15 @@ export const Intents = observer(
           <Grid container direction="row" spacing={2}>
             <Grid container item spacing={2} justifyContent="flex-end" sx={styles.spread}>
               <Grid item sx={styles.field}>
-                <ContextTemplates handleTabChange={handleTabChange} contextStateSetter={setRaiseIntentContext} />
+                {supportsNoContext && (
+                  <FormControlLabel
+                    control={<Switch checked={noContext} onChange={handleNoContextChange} />}
+                    label="No Context"
+                  />
+                )}
+                <div hidden={noContext}>
+                  <ContextTemplates handleTabChange={handleTabChange} contextStateSetter={setRaiseIntentContext} />
+                </div>
                 <Autocomplete
                   sx={styles.rightPadding}
                   id="raise-intent"
@@ -681,15 +739,11 @@ export const Intents = observer(
                     aria-label="Copy code example"
                     color="primary"
                     onClick={() => {
-                      const context = JSON.stringify(raiseIntentContext, null, 2);
-                      const intent = String(intentValue);
-
-                      let exampleToUse = codeExamples.raiseIntent(context, intent);
-                      if (targetApp.includes('instanceId')) {
-                        exampleToUse = codeExamples.raiseIntentInstance(context, intent);
-                      } else if (targetApp) {
-                        exampleToUse = codeExamples.raiseIntentTarget(context, intent);
-                      }
+                      const exampleToUse = codeExamples.raiseIntentCall(
+                        intentValue?.value ?? 'ViewChart',
+                        noContext ? undefined : JSON.stringify(raiseIntentContext, null, 2),
+                        targetApp && targetApp !== 'None' ? targetApp : undefined
+                      );
                       copyToClipboard(exampleToUse, 'raiseIntent')();
                     }}
                   >

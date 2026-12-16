@@ -10,6 +10,7 @@ import {
   AppMetadata,
   PrivateChannel,
   getWorkbenchAgent,
+  supportsContextFreeIntents,
 } from '../utility/Fdc3Api.js';
 import { nanoid } from 'nanoid';
 import { intentTypes } from '../fixtures/intentTypes.js';
@@ -160,10 +161,8 @@ class IntentStore {
     }
   }
 
-  async raiseIntent(intent: string, context: ContextType, app?: AppMetadata) {
-    const agent = await getWorkbenchAgent();
-
-    if (!context) {
+  async raiseIntent(intent: string, context: ContextType | undefined, app?: AppMetadata) {
+    if (context === null) {
       systemLogStore.addLog({
         name: 'raiseIntent',
         type: 'error',
@@ -173,10 +172,16 @@ class IntentStore {
     }
 
     try {
+      const agent = await getWorkbenchAgent();
+      if (context === undefined && !supportsContextFreeIntents((await agent.getInfo()).fdc3Version)) {
+        throw new Error('Raising an intent without a context requires FDC3 3.0 or later');
+      }
       let resolution: IntentResolution;
 
       if (app) {
         resolution = await agent.raiseIntent(intent, toJS(context), app);
+      } else if (context === undefined) {
+        resolution = await agent.raiseIntent(intent);
       } else {
         resolution = await agent.raiseIntent(intent, toJS(context));
       }

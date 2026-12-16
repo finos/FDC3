@@ -73,7 +73,14 @@ export function getWorkbenchAgent(): Promise<fdc3_2.DesktopAgent> {
   });
 }
 
-export async function getTargetOptions(intent: string, context: ContextType): Promise<IntentTargetOption[]> {
+export function supportsContextFreeIntents(version: unknown): boolean {
+  if (typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/.test(version)) {
+    return false;
+  }
+  return Number(version.split('.')[0]) >= 3;
+}
+
+export async function getTargetOptions(intent: string, context?: ContextType): Promise<IntentTargetOption[]> {
   const agent = await getWorkbenchAgent();
 
   const appIntent = await agent.findIntent(intent, context);
