@@ -42,7 +42,7 @@
     "cross-env": "^10.1.0",
     "del-cli": "8.0.1",
     "fs-extra": "^11.4.1",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.6.0",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
