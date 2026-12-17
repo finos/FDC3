@@ -13,3 +13,5 @@ ignores:
   - "@emotion/styled"
   # Used by Vite's legacy build minification rather than imported by application source.
   - terser
+  # Selected as the DOM environment in vitest.config.mts.
+  - jsdom

@@ -3,6 +3,11 @@
  * Copyright FINOS FDC3 contributors - see NOTICE file
  */
 export const codeExamples = {
+  raiseIntentCall: (intent: string, context: string | undefined, target?: string) =>
+    `${context === undefined ? '' : `const context = ${context};\n`}await fdc3.raiseIntent(${JSON.stringify(intent)}${
+      context === undefined ? (target ? ', undefined' : '') : ', context'
+    }${target ? `, ${target}` : ''});`,
+
   userChannels: `// get all user channels
 const channels = await fdc3.getUserChannels();
 
@@ -34,29 +39,6 @@ fdc3.broadcast(instrument);`,
 };
 
 appChannel.broadcast(instrument);`,
-
-  raiseIntent: (context: string, intent: string) =>
-    `//Raise an intent with a specified context
-let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'}; 
-fdc3.raiseIntent("${intent !== 'null' ? intent : 'ViewChart'}", context);`,
-
-  raiseIntentTarget: (context: string, intent: string) =>
-    `//Raise an intent with a specified context
-let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'};
-//Find appId in promise result
-let intent = await fdc3.findIntentsByContext(context);
-let appId = intent[0].apps[0].appId;
-fdc3.raiseIntent("${intent !== 'null' ? intent : 'ViewChart'}", context, {appId});`,
-
-  raiseIntentInstance: (context: string, intent: string) =>
-    `//Raise an intent with a specified context
-let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'};
-//Find appId in promise result
-let intent = await fdc3.findIntentsByContext(context);
-let appId = intent[0].apps[0].appId;
-//Find instanceId is promise resultlet intances = await fdc3.findInstances({appId});
-let instanceId = instances[0].instanceId;
-fdc3.raiseIntent("${intent !== 'null' ? intent : 'ViewChart'}", context, {appId, instanceId});`,
 
   contextListener: `// any context
 const listener = fdc3.addContextListener(null, context => {

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* Added support for raising intents without a context in the FDC3 Workbench for Desktop Agents implementing FDC3 3.0 or later (#2299).
+
 ### Changed
 
 ### Removed
