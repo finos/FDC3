@@ -73,6 +73,22 @@ export function getWorkbenchAgent(): Promise<fdc3_2.DesktopAgent> {
   });
 }
 
+/**
+ * The `newInstance` parameter of `raiseIntent`/`raiseIntentForContext` was
+ * added in FDC3 3.0, so it should only be offered when the Desktop Agent
+ * reports an FDC3 version of 3.0 or later.
+ */
+export async function agentSupportsNewInstance(): Promise<boolean> {
+  try {
+    const agent = await getWorkbenchAgent();
+    const { fdc3Version } = await agent.getInfo();
+    return parseInt(fdc3Version, 10) >= 3;
+  } catch (e) {
+    console.error('Failed to retrieve FDC3 implementation info', e);
+    return false;
+  }
+}
+
 export async function getTargetOptions(intent: string, context: ContextType): Promise<IntentTargetOption[]> {
   const agent = await getWorkbenchAgent();
 

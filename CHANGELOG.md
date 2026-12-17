@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* Added support in the FDC3 workbench for forcing a new app instance when raising an intent, via a "Force new instance" checkbox on the Intents tab (for both `raiseIntent` and `raiseIntentForContext`) that passes `newInstance: true`. The option is an alternative to selecting a target, is only offered when the Desktop Agent reports FDC3 3.0 or later, and is reflected in the copied code examples. ([#2302](https://github.com/finos/FDC3/issues/2302))
+
 ### Changed
 
 ### Removed

@@ -5,6 +5,7 @@
 
 import React, { ChangeEvent, ReactElement, useEffect, useRef, useState } from 'react';
 import {
+  agentSupportsNewInstance,
   AppMetadata,
   ContextType,
   getTargetOptions,
@@ -203,6 +204,9 @@ export const Intents = observer(
     const [resultType, setResultType] = useState<string | null>(null);
     const [useTargets, setUseTargets] = useState<boolean>(false);
     const [useContextTargets, setUseContextTargets] = useState<boolean>(false);
+    const [supportsNewInstance, setSupportsNewInstance] = useState<boolean>(false);
+    const [forceNewInstance, setForceNewInstance] = useState<boolean>(false);
+    const [forceContextNewInstance, setForceContextNewInstance] = useState<boolean>(false);
     const [channelType, setChannelType] = useState<string | null>('app-channel');
     const [sendResultOverChannel, setSendResultOverChannel] = useState<boolean | undefined>(false);
     const [currentAppChannelId, setCurrentAppChannelId] = useState<string>('');
@@ -233,7 +237,14 @@ export const Intents = observer(
           }
         }
         //allow failover to raise without target if we were unable to parse it
-        setIntentResolution(await intentStore.raiseIntent(intentValue.value, raiseIntentContext));
+        setIntentResolution(
+          await intentStore.raiseIntent(
+            intentValue.value,
+            raiseIntentContext,
+            undefined,
+            supportsNewInstance && forceNewInstance
+          )
+        );
         setRaiseIntentError('');
       }
     };
@@ -256,7 +267,13 @@ export const Intents = observer(
         }
       }
       //allow failover to raise without target if we were unable to parse it
-      setIntentForContextResolution(await intentStore.raiseIntentForContext(raiseIntentWithContextContext));
+      setIntentForContextResolution(
+        await intentStore.raiseIntentForContext(
+          raiseIntentWithContextContext,
+          undefined,
+          supportsNewInstance && forceContextNewInstance
+        )
+      );
     };
 
     const clearTargets = () => {
@@ -486,14 +503,35 @@ export const Intents = observer(
 
     const handleTargetToggle = (event: ChangeEvent<HTMLInputElement>, checked: boolean) => {
       setUseTargets(checked);
-      if (!checked) {
+      if (checked) {
+        //forcing a new instance is an alternative to selecting a target
+        setForceNewInstance(false);
+      } else {
         clearTargets();
       }
     };
 
     const handleContextTargetToggle = (event: ChangeEvent<HTMLInputElement>, checked: boolean) => {
       setUseContextTargets(checked);
-      if (!checked) {
+      if (checked) {
+        setForceContextNewInstance(false);
+      } else {
+        clearContextTargets();
+      }
+    };
+
+    const handleForceNewInstanceToggle = (event: ChangeEvent<HTMLInputElement>, checked: boolean) => {
+      setForceNewInstance(checked);
+      if (checked) {
+        setUseTargets(false);
+        clearTargets();
+      }
+    };
+
+    const handleForceContextNewInstanceToggle = (event: ChangeEvent<HTMLInputElement>, checked: boolean) => {
+      setForceContextNewInstance(checked);
+      if (checked) {
+        setUseContextTargets(false);
         clearContextTargets();
       }
     };
@@ -537,7 +575,13 @@ export const Intents = observer(
     };
 
     useEffect(() => {
+      //only offer forcing a new instance if the Desktop Agent reports FDC3 3.0+
+      agentSupportsNewInstance().then(setSupportsNewInstance);
+    }, []);
+
+    useEffect(() => {
       setIntentValue(null);
+      setForceNewInstance(false);
       const fetchIntents = async () => {
         try {
           if (!raiseIntentContext) {
@@ -579,6 +623,7 @@ export const Intents = observer(
 
     useEffect(() => {
       clearContextTargets();
+      setForceContextNewInstance(false);
       if (!raiseIntentWithContextContext) {
         setUseContextTargets(false);
         return;
@@ -641,6 +686,20 @@ export const Intents = observer(
                       }
                       label="Select Target"
                     />
+                    {supportsNewInstance && (
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            sx={styles.input}
+                            color="default"
+                            checked={forceNewInstance}
+                            onChange={handleForceNewInstanceToggle}
+                            disabled={!intentValue}
+                          />
+                        }
+                        label="Force new instance"
+                      />
+                    )}
                   </FormGroup>
 
                   {useTargets && (
@@ -682,12 +741,14 @@ export const Intents = observer(
                     color="primary"
                     onClick={() => {
                       const context = JSON.stringify(raiseIntentContext, null, 2);
-                      const intent = String(intentValue);
+                      const intent = intentValue?.value ?? 'null';
 
                       let exampleToUse = codeExamples.raiseIntent(context, intent);
-                      if (targetApp.includes('instanceId')) {
+                      if (supportsNewInstance && forceNewInstance) {
+                        exampleToUse = codeExamples.raiseIntentNewInstance(context, intent);
+                      } else if (targetApp.includes('instanceId')) {
                         exampleToUse = codeExamples.raiseIntentInstance(context, intent);
-                      } else if (targetApp) {
+                      } else if (targetApp && targetApp != 'None') {
                         exampleToUse = codeExamples.raiseIntentTarget(context, intent);
                       }
                       copyToClipboard(exampleToUse, 'raiseIntent')();
@@ -738,6 +799,20 @@ export const Intents = observer(
                       label="Select Target"
                       disabled={!raiseIntentWithContextContext}
                     />
+                    {supportsNewInstance && (
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            sx={styles.input}
+                            color="default"
+                            checked={forceContextNewInstance}
+                            onChange={handleForceContextNewInstanceToggle}
+                            disabled={!raiseIntentWithContextContext}
+                          />
+                        }
+                        label="Force new instance"
+                      />
+                    )}
                   </FormGroup>
 
                   {useContextTargets && (
@@ -785,9 +860,11 @@ export const Intents = observer(
                     onClick={() => {
                       const context = JSON.stringify(raiseIntentWithContextContext, null, 2);
                       let exampleToUse = codeExamples.raiseIntentForContext(context);
-                      if (contextTargetApp.includes('instanceId')) {
+                      if (supportsNewInstance && forceContextNewInstance) {
+                        exampleToUse = codeExamples.raiseIntentForContextNewInstance(context);
+                      } else if (contextTargetApp.includes('instanceId')) {
                         exampleToUse = codeExamples.raiseIntentForContextInstance(context);
-                      } else if (contextTargetApp) {
+                      } else if (contextTargetApp && contextTargetApp != 'None') {
                         exampleToUse = codeExamples.raiseIntentForContextTarget(context);
                       }
                       copyToClipboard(exampleToUse, 'raiseIntentForContext')();

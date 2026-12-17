@@ -48,6 +48,11 @@ let intent = await fdc3.findIntentsByContext(context);
 let appId = intent[0].apps[0].appId;
 fdc3.raiseIntent("${intent !== 'null' ? intent : 'ViewChart'}", context, {appId});`,
 
+  raiseIntentNewInstance: (context: string, intent: string) =>
+    `//Raise an intent with a specified context, forcing a new instance of the target app to be launched (FDC3 3.0+)
+let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'};
+fdc3.raiseIntent("${intent !== 'null' ? intent : 'ViewChart'}", context, null, true);`,
+
   raiseIntentInstance: (context: string, intent: string) =>
     `//Raise an intent with a specified context
 let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'};
@@ -116,6 +121,14 @@ const listener = fdc3.addIntentListener('StartChat', context => {
     };
 
 const intentResolution = await fdc3.raiseIntentForContext(context);`,
+
+  raiseIntentForContextNewInstance: (context: string) =>
+    `let context = ${
+      context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'
+    };
+
+//Force a new instance of the target app to be launched (FDC3 3.0+)
+const intentResolution = await fdc3.raiseIntentForContext(context, null, true);`,
 
   raiseIntentForContextTarget: (context: string) =>
     `let context = ${context !== 'null' ? context : '{type: "fdc3.instrument", name: "Tesla, inc.", id: {ticker: "TSLA"}}'};
