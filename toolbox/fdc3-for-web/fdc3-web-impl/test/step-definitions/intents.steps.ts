@@ -67,6 +67,11 @@ Given('{string} is an app with the following intents', (world: CustomWorld, appI
   world.props[APP_FIELD] = currentApps;
 });
 
+Given('{string} has the directory title {string}', (world: CustomWorld, appId: string, title: string) => {
+  const app = (world.props[APP_FIELD] as DirectoryApp[]).find(a => a.appId == appId)!;
+  app.title = title;
+});
+
 When(
   '{string} finds intents with intent {string} and contextType {string} and result type {string}',
   async (world: CustomWorld, appStr: string, intentName: string, contextType: string, resultType: string) => {

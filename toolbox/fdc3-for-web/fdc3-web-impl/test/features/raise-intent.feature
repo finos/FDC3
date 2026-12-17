@@ -129,6 +129,20 @@ Feature: Raising Intents
       | listenerApp                         | {null}                                   |
 
 
+  Scenario: Instance metadata is included in the app resolver list
+    When "listenerApp/b1" sets instance metadata with title "Borrowed: War and Peace"
+    And "App1/a1" raises an intent for "borrowBook" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.payload.appIntent.apps[0].appId | msg.payload.appIntent.apps[0].instanceId | msg.payload.appIntent.apps[0].instanceMetadata.instanceTitle |
+      | listenerApp                         | b1                                       | Borrowed: War and Peace                              |
+
+  Scenario: Directory titles are included in the app resolver list
+    Given "listenerApp" has the directory title "Listener App"
+    When "App1/a1" raises an intent for "borrowBook" with contextType "fdc3.book"
+    Then messaging will have outgoing posts
+      | msg.payload.appIntent.apps[0].instanceId | msg.payload.appIntent.apps[0].title | msg.payload.appIntent.apps[2].instanceId | msg.payload.appIntent.apps[2].title |
+      | b1                                       | Listener App                        | {null}                                   | Listener App                        |
+
   Scenario: Dynamic registrations are displayed in the app resolver
     When "App2/a2" registers an intent listener for "borrowBook" with contextType "fdc3.book"
     When "App1/a1" raises an intent for "borrowBook" with contextType "fdc3.book"
@@ -209,6 +223,14 @@ Feature: Raising Intents
     Then messaging will have outgoing posts
       | msg.type            | msg.payload.error         | to.instanceId | to.appId |
       | raiseIntentResponse | TargetInstanceUnavailable | a1            | App1     |
+
+  Scenario: newInstance false targeting an app with several running instances includes their instance metadata
+    When "listenerApp/b2" is opened with connection id "b2"
+    And "listenerApp/b2" sets instance metadata with title "Borrowed: War and Peace"
+    And "App1/a1" raises an intent for "returnBook" with contextType "fdc3.book" on app "listenerApp" requiring an existing instance
+    Then messaging will have outgoing posts
+      | msg.type            | msg.payload.appIntent.apps.length | msg.payload.appIntent.apps[0].instanceId | msg.payload.appIntent.apps[0].instanceMetadata.instanceTitle | msg.payload.appIntent.apps[1].instanceId | msg.payload.appIntent.apps[1].instanceMetadata.instanceTitle |
+      | raiseIntentResponse | 2                                 | b1                                       | {null}                                                       | b2                                       | Borrowed: War and Peace                                      |
 
   Scenario: newInstance false with no target delivers to the running instance
     When "App1/a1" raises an intent for "uniqueIntent" with contextType "fdc3.magazine" requiring an existing instance

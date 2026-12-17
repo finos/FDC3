@@ -237,11 +237,12 @@ interface AppMetadata extends AppIdentifier {
   /** The version of the application. */
   readonly version?: string;
 
-  /** An optional set of, implementation specific, metadata fields that can be
-   *  used to disambiguate instances, such as a window title or screen position.
-   *  Must only be set if `instanceId` is set. 
+  /** An optional set of metadata fields that can be used to disambiguate
+   *  instances, such as an instance title. May be updated by the
+   *  instance itself via `fdc3.updateInstanceMetadata()`. Must only be set if
+   *  `instanceId` is set.
    */
-  readonly instanceMetadata?: Record<string, any>;
+  readonly instanceMetadata?: InstanceMetadata;
 
   /** A more user-friendly application title that can be used to render UI
    *  elements.
@@ -321,10 +322,10 @@ interface IAppMetadata : IAppIdentifier
     string? ResultType { get; }
 
     /// <summary>
-    /// An optional set of, implementation specific, metadata fields that can be used to disambiguate instances,
-    /// such as a window title or screen position. Must only be set if InstanceId is set.
+    /// An optional set of metadata fields that can be used to disambiguate instances, such as an instance
+    /// title. May be updated by the instance itself via UpdateInstanceMetadata. Must only be set if InstanceId is set.
     /// </summary>
-    IDictionary<string, object>? InstanceMetadata { get; }
+    IInstanceMetadata? InstanceMetadata { get; }
 }
 ```
 
@@ -351,10 +352,11 @@ type AppMetadata struct {
   // The type of output returned for any intent specified during resolution. May express a particular context type,
   // channel, or channel with specified type
   ResultType       string                 `json:"resultType"`
-  // An optional set of, implementation specific, metadata fields that can be
-  // used to disambiguate instances, such as a window title or screen position.
-  // Must only be set if `instanceId` is set. 
-  InstanceMetadata map[string]interface{} `json:"instanceMetadata"`
+  // An optional set of metadata fields that can be used to disambiguate
+  // instances, such as an instance title. May be updated by the
+  // instance itself via UpdateInstanceMetadata. Must only be set if `instanceId`
+  // is set.
+  InstanceMetadata *InstanceMetadata      `json:"instanceMetadata"`
 }
 ```
 
@@ -1281,6 +1283,84 @@ Metadata relating to the FDC3 [DesktopAgent](DesktopAgent) object and its provid
 
 - [`AppMetadata`](#appmetadata)
 - [`DesktopAgent.getInfo`](DesktopAgent#getinfo)
+
+## `InstanceMetadata`
+
+<Tabs groupId="lang">
+<TabItem value="ts" label="TypeScript/JavaScript">
+
+```ts
+interface InstanceMetadata {
+  /** A user-friendly title for this specific instance that can be used to
+   *  render UI elements, such as a resolver or intent picker, to help
+   *  distinguish it from other instances of the same application. For example,
+   *  an app displaying a stock chart might set this to the name of the
+   *  instrument being displayed.
+   *
+   *  Apps SHOULD include their application title (`AppMetadata.title`) within
+   *  the instance title where appropriate, and Desktop Agents SHOULD display
+   *  both the application title and the instance title when both are available.
+   *
+   *  Pass `null` to `updateInstanceMetadata` to clear a previously set
+   *  instance title.
+   */
+  readonly instanceTitle?: string | null;
+
+  /** Additional, implementation-specific metadata fields. The FDC3 Standard
+   *  does not define the meaning of any fields other than `instanceTitle`, so
+   *  apps SHOULD NOT rely on Desktop Agents recognizing or displaying them.
+   */
+  readonly [key: string]: any;
+}
+```
+
+</TabItem>
+<TabItem value="dotnet" label=".NET">
+
+```csharp
+interface IInstanceMetadata
+{
+    /// <summary>
+    /// A user-friendly title for this specific instance that can be used to render UI elements, such as a resolver or
+    /// intent picker, to help distinguish it from other instances of the same application.
+    /// Set to null to clear a previously set instance title.
+    /// </summary>
+    string? InstanceTitle { get; }
+}
+```
+
+</TabItem>
+<TabItem value="golang" label="Go">
+
+```go
+type InstanceMetadata struct {
+  // A user-friendly title for this specific instance that can be used to render UI elements, such as a resolver or
+  // intent picker, to help distinguish it from other instances of the same application.
+  // Set to nil (null) to clear a previously set instance title.
+  InstanceTitle *string          `json:"instanceTitle"`
+  // Additional, implementation-specific metadata fields. The FDC3 Standard does not define the meaning of any fields
+  // other than InstanceTitle, so apps SHOULD NOT rely on Desktop Agents recognizing or displaying them.
+  Custom map[string]interface{} `json:"-"`
+}
+```
+
+</TabItem>
+</Tabs>
+
+Metadata that describes a specific instance of an application, which can be used to disambiguate instances in UI elements such as a resolver or intent picker.
+
+An application MAY update its own instance metadata via [`fdc3.updateInstanceMetadata()`](DesktopAgent#updateinstancemetadata), allowing Desktop Agents to display meaningful, instance-specific information (e.g. the name of the contact or instrument currently being viewed). It is returned in the `instanceMetadata` field of an [`AppMetadata`](#appmetadata) object and MUST only be set if `instanceId` is also set.
+
+To clear a previously set instance title, call `updateInstanceMetadata` with `instanceTitle` set to `null`; the title is then removed from the instance's metadata.
+
+`instanceTitle` is the only field defined by the FDC3 Standard. `InstanceMetadata` MAY include additional implementation-specific fields, but the Standard does not define their meaning, and apps SHOULD NOT rely on Desktop Agents recognizing or displaying them.
+
+**See also:**
+
+- [`AppMetadata`](#appmetadata)
+- [`DesktopAgent.updateInstanceMetadata`](DesktopAgent#updateinstancemetadata)
+- [`DesktopAgent.getAppMetadata`](DesktopAgent#getappmetadata)
+- [`DesktopAgent.findInstances`](DesktopAgent#findinstances)
 
 ## `IntentHandler`
 

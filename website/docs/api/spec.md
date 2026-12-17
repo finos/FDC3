@@ -146,6 +146,7 @@ An FDC3 Standard compliant Desktop Agent implementation **SHOULD**:
 - Ensure that context messages broadcast by an application on a channel are not delivered back to that same application if they are joined to the channel.
 - Prevent external apps from listening or publishing on a [`PrivateChannel`](ref/PrivateChannel) that they did not request or provide.
 - Enforce compliance with the expected behavior of intents (where Intents specify a contract that is enforceable by schema, for example, return object types) and return an error if the interface is not met.
+- Implement the [`updateInstanceMetadata`](ref/DesktopAgent#updateinstancemetadata) Desktop Agent API function and return the stored [`InstanceMetadata`](ref/Types#instancemetadata) in the `instanceMetadata` field of [`AppMetadata`](ref/Types#appmetadata) objects that describe the calling instance.
 
 An FDC3 Standard compliant Desktop Agent implementation **MAY**:
 

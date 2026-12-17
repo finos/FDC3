@@ -2,7 +2,13 @@ import { MessageHandler } from '../BasicFDC3Server.js';
 import { AppRegistration, InstanceID, ServerContext, State } from '../ServerContext.js';
 import { Directory, DirectoryIntent } from '../directory/DirectoryInterface.js';
 import { Context } from '@finos/fdc3-context';
-import { AppIntent, ResolveError, AppIdentifier, AppProvidableContextMetadata } from '@finos/fdc3-standard';
+import {
+  AppIntent,
+  ResolveError,
+  AppIdentifier,
+  AppMetadata,
+  AppProvidableContextMetadata,
+} from '@finos/fdc3-standard';
 import {
   errorResponse,
   errorResponseId,
@@ -174,7 +180,28 @@ export class IntentHandler implements MessageHandler {
     sc: ServerContext<AppRegistration>
   ): Promise<AppIntent[]> {
     const out = await sc.narrowIntents(raiser, appIntents, context);
-    return out;
+    // Enrich apps with their directory title and running instances with their instanceMetadata (e.g. title
+    // set via updateInstanceMetadata) so that intent resolver UIs can display both titles.
+    return out.map(ai => ({
+      ...ai,
+      apps: ai.apps.map(app => {
+        const title = this.directory.retrieveAppsById(app.appId)[0]?.title;
+        return this.addInstanceMetadata(title !== undefined ? { ...app, title } : app, sc);
+      }),
+    }));
+  }
+
+  /**
+   * Adds the stored instanceMetadata to an app if it represents a running instance and metadata exists.
+   */
+  addInstanceMetadata(app: AppMetadata, sc: ServerContext<AppRegistration>): AppMetadata {
+    if (app.instanceId) {
+      const instanceMetadata = sc.getInstanceDetails(app.instanceId)?.instanceMetadata;
+      if (instanceMetadata) {
+        return { ...app, instanceMetadata };
+      }
+    }
+    return app;
   }
 
   async accept(msg: AppRequestMessage, sc: ServerContext<AppRegistration>, uuid: InstanceID): Promise<void> {
@@ -398,7 +425,9 @@ export class IntentHandler implements MessageHandler {
     }
 
     // More than one running instance - let the caller/resolver choose between existing instances only
-    const instances: AppIdentifier[] = runningInstances.map(i => ({ appId: i.appId, instanceId: i.instanceId }));
+    const instances: AppMetadata[] = runningInstances.map(i =>
+      this.addInstanceMetadata({ appId: i.appId, instanceId: i.instanceId }, sc)
+    );
     if (arg0[0].type == 'raiseIntentResponse') {
       return successResponseId(
         sc,
@@ -713,7 +742,9 @@ export class IntentHandler implements MessageHandler {
       const runningInstances = await this.retrieveRunningInstances(a1.appId, sc);
       if (existing) {
         existing.apps.push({ appId: a1.appId });
-        runningInstances.forEach(ri => existing.apps.push({ appId: a1.appId, instanceId: ri.instanceId }));
+        runningInstances.forEach(ri =>
+          existing.apps.push(this.addInstanceMetadata({ appId: a1.appId, instanceId: ri.instanceId }, sc))
+        );
       } else {
         const appIntent: AppIntent = {
           intent: {
@@ -726,7 +757,9 @@ export class IntentHandler implements MessageHandler {
             },
           ],
         };
-        runningInstances.forEach(ri => appIntent.apps.push({ appId: a1.appId, instanceId: ri.instanceId }));
+        runningInstances.forEach(ri =>
+          appIntent.apps.push(this.addInstanceMetadata({ appId: a1.appId, instanceId: ri.instanceId }, sc))
+        );
         apps2.push(appIntent);
       }
     }
@@ -750,12 +783,9 @@ export class IntentHandler implements MessageHandler {
     const { intent, context, resultType } = r.payload;
 
     // listeners for connected applications
-    const apps2 = (await this.retrieveListeners(intent, sc)).map(lr => {
-      return {
-        appId: lr.appId,
-        instanceId: lr.instanceId,
-      };
-    }) as AppIdentifier[];
+    const apps2 = (await this.retrieveListeners(intent, sc)).map(lr =>
+      this.addInstanceMetadata({ appId: lr.appId, instanceId: lr.instanceId }, sc)
+    );
 
     // directory entries
     const apps1 = this.directory.retrieveApps(context?.type, intent, resultType).map(a => {
