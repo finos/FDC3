@@ -160,7 +160,7 @@ class IntentStore {
     }
   }
 
-  async raiseIntent(intent: string, context: ContextType, app?: AppMetadata) {
+  async raiseIntent(intent: string, context: ContextType, app?: AppMetadata, newInstance?: boolean) {
     const agent = await getWorkbenchAgent();
 
     if (!context) {
@@ -175,7 +175,9 @@ class IntentStore {
     try {
       let resolution: IntentResolution;
 
-      if (app) {
+      if (newInstance) {
+        resolution = await agent.raiseIntent(intent, toJS(context), app ?? null, true);
+      } else if (app) {
         resolution = await agent.raiseIntent(intent, toJS(context), app);
       } else {
         resolution = await agent.raiseIntent(intent, toJS(context));
@@ -201,7 +203,7 @@ class IntentStore {
     }
   }
 
-  async raiseIntentForContext(context: ContextType, app?: AppMetadata) {
+  async raiseIntentForContext(context: ContextType, app?: AppMetadata, newInstance?: boolean) {
     const agent = await getWorkbenchAgent();
 
     if (!context) {
@@ -215,7 +217,9 @@ class IntentStore {
     try {
       let resolution: IntentResolution;
 
-      if (app) {
+      if (newInstance) {
+        resolution = await agent.raiseIntentForContext(toJS(context), app ?? null, true);
+      } else if (app) {
         resolution = await agent.raiseIntentForContext(toJS(context), app);
       } else {
         resolution = await agent.raiseIntentForContext(toJS(context));
