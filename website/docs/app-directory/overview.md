@@ -105,7 +105,7 @@ Applications only need to complete the elements of the `interop` element that th
 
 ### Receiving Your Own Messages (`interop.selfDelivery`)
 
-By default, a Desktop Agent does not deliver context broadcast by an application instance back to that same instance, and does not resolve an intent raised by an instance without a target app to that same instance (other instances of the same application remain eligible, and raises that target a specific application or instance are unaffected). An application can opt in to receiving its own messages via the optional `interop.selfDelivery` field. Its properties match the other `interop` properties, and each takes either `true`, to opt in to everything of that kind, or an array listing only the items to opt in to:
+By default, a Desktop Agent does not deliver context broadcast by an application instance back to that same instance, and does not resolve an intent raised by an instance without a target app to that same instance (other instances of the same application remain eligible, and raises that target a specific application or instance are resolved against that target). An application can opt in to receiving its own messages via the optional `interop.selfDelivery` field. Its properties match the other `interop` properties, and each takes either `true`, to opt in to everything of that kind, or an array listing only the items to opt in to:
 
 - `intents`: intent names that the application's own instance may be considered for when it raises them.
 - `userChannels`: context types that the application broadcasts on User Channels which should also be delivered back to it.

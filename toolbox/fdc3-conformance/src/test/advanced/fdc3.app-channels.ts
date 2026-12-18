@@ -468,5 +468,24 @@ export default async () => {
         errorMessage
       );
     });
+
+    const ACNoSelfDelivery =
+      '(ACNoSelfDelivery) Should not receive context that app A broadcasts to an app channel it is listening on';
+    it(ACNoSelfDelivery, async () => {
+      const errorMessage = `\r\nSteps to reproduce:\r\n- App A retrieves an app channel\r\n- App A adds a context listener for a test-specific context type\r\n- App A broadcasts context of that type to the app channel\r\n- App A should not receive its own broadcast${documentation}`;
+
+      const testChannel = await cc.createRandomTestChannel();
+      let receivedOwnContext = false;
+      const listener = await testChannel.addContextListener('conformance.selfDelivery', () => {
+        receivedOwnContext = true;
+      });
+      try {
+        await testChannel.broadcast({ type: 'conformance.selfDelivery' });
+        await wait(constants.ShortWait);
+        expect(receivedOwnContext, `Own broadcast was delivered back to app A${errorMessage}`).to.equal(false);
+      } finally {
+        listener.unsubscribe();
+      }
+    });
   });
 };
