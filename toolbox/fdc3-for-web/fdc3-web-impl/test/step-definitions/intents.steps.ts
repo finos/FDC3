@@ -14,6 +14,7 @@ type IntentListenerUnsubscribeRequest = BrowserTypes.IntentListenerUnsubscribeRe
 type RaiseIntentRequest = BrowserTypes.RaiseIntentRequest;
 type RaiseIntentForContextRequest = BrowserTypes.RaiseIntentForContextRequest;
 type IntentResultRequest = BrowserTypes.IntentResultRequest;
+type ResultError = NonNullable<IntentResultRequest['payload']['error']>;
 
 type ListensFor = {
   [key: string]: {
@@ -477,6 +478,26 @@ When(
       },
       payload: {
         intentResult: {},
+        intentEventUuid: eventUuid,
+        raiseIntentRequestUuid: raiseIntentUuid,
+      },
+    };
+    await world.server.receive(message, uuid);
+  }
+);
+
+When(
+  '{string} sends a intentResultRequest with eventUuid {string} and error {string} and raiseIntentUuid {string}',
+  async (world: CustomWorld, appStr: string, eventUuid: string, error: ResultError, raiseIntentUuid: string) => {
+    const meta = createMeta(world, appStr);
+    const uuid = world.sc.getInstanceUUID(meta.source)!;
+    const message: IntentResultRequest = {
+      type: 'intentResultRequest',
+      meta: {
+        ...meta,
+      },
+      payload: {
+        error,
         intentEventUuid: eventUuid,
         raiseIntentRequestUuid: raiseIntentUuid,
       },

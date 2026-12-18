@@ -223,7 +223,11 @@ export class IntentHandler implements MessageHandler {
   ): void | PromiseLike<void> {
     const requestId = arg0.payload.raiseIntentRequestUuid;
     const to = this.pendingResolutions.get(requestId);
-    if (to) {
+    if (to && arg0.payload.error) {
+      // the intent handler failed: pass the error on to the app that raised the intent
+      errorResponseId(sc, requestId, to, arg0.payload.error, 'raiseIntentResultResponse');
+      this.pendingResolutions.delete(requestId);
+    } else if (to) {
       // Merge app-provided metadata with DA-generated fields
       const appMeta = arg0.payload.metadata ?? {};
       const resultMetadata = {

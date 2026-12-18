@@ -809,7 +809,11 @@ export const Intents = observer(
             {intentForContextResolution?.source && (
               <Grid container item spacing={2} justifyContent="flex-end" sx={styles.spread}>
                 <Grid item sx={styles.textField}>
-                  <IntentResolutionField data={intentForContextResolution} handleTabChange={handleTabChange} />
+                  <IntentResolutionField
+                    data={intentForContextResolution}
+                    logName="raiseIntentForContext"
+                    handleTabChange={handleTabChange}
+                  />
                 </Grid>
                 <Grid item>
                   <Button variant="contained" color="secondary" onClick={() => setIntentForContextResolution(null)}>

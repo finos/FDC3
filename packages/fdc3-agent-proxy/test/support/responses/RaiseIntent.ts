@@ -116,6 +116,12 @@ export class RaiseIntent implements AutomaticResponse {
     const result = m.getIntentResult();
     if (result?.error) {
       return undefined;
+    } else if (result?.resultError) {
+      return {
+        meta: createResponseMeta(intentRequest.meta),
+        payload: { error: result.resultError },
+        type: 'raiseIntentResultResponse',
+      };
     } else if (result) {
       const out: RaiseIntentResultResponse = {
         meta: createResponseMeta(intentRequest.meta),

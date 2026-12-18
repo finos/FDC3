@@ -3006,9 +3006,10 @@ const typeMap: any = {
   IntentResultRequestPayload: o(
     [
       { json: 'intentEventUuid', js: 'intentEventUuid', typ: '' },
-      { json: 'intentResult', js: 'intentResult', typ: r('IntentResult') },
+      { json: 'intentResult', js: 'intentResult', typ: u(undefined, r('IntentResult')) },
       { json: 'metadata', js: 'metadata', typ: u(undefined, r('AppProvidableContextMetadata')) },
       { json: 'raiseIntentRequestUuid', js: 'raiseIntentRequestUuid', typ: '' },
+      { json: 'error', js: 'error', typ: u(undefined, r('ResultError')) },
     ],
     false
   ),
@@ -3516,6 +3517,7 @@ const typeMap: any = {
   IntentEventType: ['intentEvent'],
   IntentListenerUnsubscribeRequestType: ['intentListenerUnsubscribeRequest'],
   IntentListenerUnsubscribeResponseType: ['intentListenerUnsubscribeResponse'],
+  ResultError: ['ApiTimeout', 'IntentHandlerRejected', 'NoResultReturned'],
   IntentResultRequestType: ['intentResultRequest'],
   IntentResultResponseType: ['intentResultResponse'],
   JoinUserChannelRequestType: ['joinUserChannelRequest'],
