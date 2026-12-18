@@ -11,6 +11,7 @@ import privateChannelStore from '../store/PrivateChannelStore.js';
 import { Button, IconButton, Tooltip, Typography, Grid, Link, Autocomplete } from '@mui/material';
 import { createFilterOptions } from '@mui/material/Autocomplete';
 import { ContextTemplates } from './ContextTemplates.js';
+import { ClearContext } from './ClearContext.js';
 import { ContextType, PrivateChannel } from '../utility/Fdc3Api.js';
 import { copyToClipboard } from './common/CopyToClipboard.js';
 import { codeExamples } from '../fixtures/codeExamples.js';
@@ -273,6 +274,7 @@ export const ChannelField = observer(
                     </Link>
                   </Grid>
                 </Grid>
+                {!isPrivateChannel && <ClearContext channel={channel.channel} />}
                 <Grid container sx={styles.secondMargin}>
                   <Grid item xs={12}>
                     <Typography variant="h6" sx={styles.h6}>

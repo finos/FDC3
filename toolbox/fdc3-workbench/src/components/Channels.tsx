@@ -27,6 +27,7 @@ import { openApiDocsLink } from '../fixtures/openApiDocs.js';
 import { ContextLinking } from './ContextLinking.js';
 import contextStore from '../store/ContextStore.js';
 import { ContextTemplates } from './ContextTemplates.js';
+import { ClearContext } from './ClearContext.js';
 import { ContextType } from '../utility/Fdc3Api.js';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
@@ -301,6 +302,7 @@ export const Channels = observer(
 
           <div style={styles.border}></div>
 
+          <ClearContext channel={channelStore.currentUserChannel} isUserChannel />
           <ContextLinking />
         </Grid>
       </div>
