@@ -139,6 +139,17 @@ The optional `newInstance` argument to `raiseIntent` lets a calling application 
   - Use `fdc3.raiseIntent("aTestingIntent",testContextX,{appId:"<A's-appId>"},false)` to require that an existing instance be used.
   - You should receive a JavaScript Error with the message `ResolveError.TargetInstanceUnavailable` (as there is no running instance to deliver the intent to and a new instance must not be launched).
 
+## Raise Intent (no self-resolution)
+
+A Desktop Agent MUST NOT resolve an intent raised without a target app to the instance that raised it, unless its application has opted in via the `interop.selfDelivery` field of its AppD record. These tests use the `Test` app's own AppD record, which lists `ConformanceListener(fdc3.nothing)` and must not set `interop.selfDelivery`; no other app may list that intent or the `fdc3.nothing` context. Requiring an existing instance (`newInstance` set to `false`) stops the Desktop Agent from launching another instance of `Test`, which would be a valid resolution.
+
+- `RaiseIntentNoSelfResolve` ![3.1+](https://img.shields.io/badge/FDC3-3.1+-purple):
+  - Ensure that `Test` is the only running instance of its application.
+  - `Test` adds an intent listener with `fdc3.addIntentListener("ConformanceListener", handler)`.
+  - `Test` calls `fdc3.raiseIntent("ConformanceListener", {type: "fdc3.nothing"}, undefined, false)`.
+  - You should receive a JavaScript Error with the message `ResolveError.TargetInstanceUnavailable`, and the handler should NOT be called.
+- `RaiseIntentForContextNoSelfResolve` ![3.1+](https://img.shields.io/badge/FDC3-3.1+-purple): Perform the `RaiseIntentNoSelfResolve` test, but call `fdc3.raiseIntentForContext({type: "fdc3.nothing"}, undefined, false)` instead of `fdc3.raiseIntent`.
+
 ## Raise Intent Result (void result)
 
 | App    | Step                        | Details                                                                                           |

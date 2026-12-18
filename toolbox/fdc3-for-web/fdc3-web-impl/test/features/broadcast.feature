@@ -33,6 +33,110 @@ Feature: Relaying Broadcast messages
       | contextListenerUnsubscribeResponse | App2     | a2            | {null}                   |
       | broadcastResponse                  | App1     | a1            | {null}                   |
 
+  Scenario: Broadcasting app does not receive its own broadcast by default
+    When "App1/a1" adds a context listener on "one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | to.instanceId |
+      | addContextListenerResponse | a1            |
+      | broadcastResponse          | a1            |
+
+  Scenario: Broadcasting app receives its own User Channel broadcast for a listed context type
+    Given "App1" has selfDelivery "userChannels" set to "fdc3.country,fdc3.instrument"
+    When "App1/a1" adds a context listener on "one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | msg.payload.context.type | to.instanceId | msg.payload.metadata.source.instanceId |
+      | addContextListenerResponse | {null}                | {null}                   | a1            | {null}                                 |
+      | broadcastEvent             | one                   | fdc3.instrument          | a1            | a1                                     |
+      | broadcastResponse          | {null}                | {null}                   | a1            | {null}                                 |
+
+  Scenario: Broadcasting app does not receive its own User Channel broadcast for an unlisted context type
+    Given "App1" has selfDelivery "userChannels" set to "fdc3.country"
+    When "App1/a1" adds a context listener on "one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | to.instanceId |
+      | addContextListenerResponse | a1            |
+      | broadcastResponse          | a1            |
+
+  Scenario: Self delivery on User Channels does not affect other apps receiving the broadcast
+    Given "App1" has selfDelivery "userChannels" set to "true"
+    When "App2/a2" adds a context listener on "one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId | msg.payload.metadata.source.instanceId |
+      | addContextListenerResponse | {null}                | a2            | {null}                                 |
+      | broadcastEvent             | one                   | a2            | a1                                     |
+      | broadcastResponse          | {null}                | a1            | {null}                                 |
+
+  Scenario: Broadcasting app receives its own App Channel broadcast for a listed channel id
+    Given "App1" has selfDelivery "appChannels" set to "app-one"
+    When "App1/a1" creates or gets an app channel called "app-one"
+    And "App1/a1" adds a context listener on "app-one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "app-one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId |
+      | getOrCreateChannelResponse | {null}                | a1            |
+      | addContextListenerResponse | {null}                | a1            |
+      | broadcastEvent             | app-one               | a1            |
+      | broadcastResponse          | {null}                | a1            |
+
+  Scenario: Broadcasting app does not receive its own App Channel broadcast for an unlisted channel id
+    Given "App1" has selfDelivery "appChannels" set to "app-two"
+    When "App1/a1" creates or gets an app channel called "app-one"
+    And "App1/a1" adds a context listener on "app-one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "app-one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | to.instanceId |
+      | getOrCreateChannelResponse | a1            |
+      | addContextListenerResponse | a1            |
+      | broadcastResponse          | a1            |
+
+  Scenario: Broadcasting app receives its own App Channel broadcasts when it opts in to all App Channels
+    Given "App1" has selfDelivery "appChannels" set to "true"
+    When "App1/a1" creates or gets an app channel called "app-one"
+    And "App1/a1" adds a context listener on "app-one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "app-one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId |
+      | getOrCreateChannelResponse | {null}                | a1            |
+      | addContextListenerResponse | {null}                | a1            |
+      | broadcastEvent             | app-one               | a1            |
+      | broadcastResponse          | {null}                | a1            |
+
+  Scenario: Broadcasting app receives its own broadcast on a joined User Channel listener when it opts in
+    Given "App1" has selfDelivery "userChannels" set to "fdc3.instrument"
+    When "App1/a1" joins user channel "one"
+    And "App1/a1" adds a user-channel context listener with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | msg.payload.channelId | to.instanceId | msg.payload.metadata.source.instanceId |
+      | joinUserChannelResponse    | {null}                | a1            | {null}                                 |
+      | addContextListenerResponse | {null}                | a1            | {null}                                 |
+      | broadcastEvent             | one                   | a1            | a1                                     |
+      | broadcastResponse          | {null}                | a1            | {null}                                 |
+
+  Scenario: Self delivery on User Channels does not apply to App Channels
+    Given "App1" has selfDelivery "userChannels" set to "true"
+    When "App1/a1" creates or gets an app channel called "app-one"
+    And "App1/a1" adds a context listener on "app-one" with type "fdc3.instrument"
+    And we wait for a period of "100" ms
+    And "App1/a1" broadcasts "fdc3.instrument" on "app-one"
+    Then messaging will have outgoing posts
+      | msg.matches_type           | to.instanceId |
+      | getOrCreateChannelResponse | a1            |
+      | addContextListenerResponse | a1            |
+      | broadcastResponse          | a1            |
+
   Scenario: Retrieve an existing user channel via getOrCreateChannel
     When "App1/a1" creates or gets an app channel called "one"
     Then messaging will have outgoing posts

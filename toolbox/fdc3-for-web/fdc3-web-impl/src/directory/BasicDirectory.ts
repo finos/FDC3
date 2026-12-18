@@ -38,6 +38,17 @@ export function appSupportsFdc3Version(app: DirectoryApp, desktopAgentFdc3Versio
   return range != null && normalizedFdc3Version != null && semver.satisfies(normalizedFdc3Version, range);
 }
 
+type SelfDelivery = NonNullable<NonNullable<DirectoryApp['interop']>['selfDelivery']>;
+
+/**
+ * Whether an app's `interop.selfDelivery` setting opts it in to receiving its own
+ * messages for the named intent, User Channel context type or App Channel id.
+ */
+export function allowsSelfDelivery(app: DirectoryApp | undefined, kind: keyof SelfDelivery, name: string): boolean {
+  const setting = app?.interop?.selfDelivery?.[kind];
+  return setting === true || (Array.isArray(setting) && setting.includes(name));
+}
+
 /**
  * Basic directory implementation that allows queries over a set of apps.
  */

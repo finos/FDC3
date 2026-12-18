@@ -138,3 +138,16 @@ In FDC3 3.0, support for arrays of context types was added to `addContextListene
 
 - ACMultipleOverlappingListeners1: Perform above test
 - ACMultipleOverlappingListeners2: Perform above test, but instead of _untyped_ context listener, in step 2, use `fdc3.instrument` (handler should remain different)
+
+## No Self Delivery
+
+A Desktop Agent MUST NOT deliver context broadcast by an application on an App Channel back to that same application, unless it has opted in via the `interop.selfDelivery` field of its AppD record. A's AppD record must not set `interop.selfDelivery`.
+
+| App | Step                    | Details                                                                    |
+|-----|-------------------------|----------------------------------------------------------------------------|
+| A   | 1. Retrieve `Channel`   | Retrieve a `Channel` object representing an 'App' channel with a unique name using: <br/>`const testChannel = await fdc3.getOrCreateChannel("<uniqueChannelName>")` |
+| A   | 2. Add Context Listener | Add a context listener for a test-specific context type to the channel, using: <br/>`await testChannel.addContextListener("<testContextType>", handler)` |
+| A   | 3. Broadcast            | Broadcast a context of that type to the channel with: <br/>`testChannel.broadcast(<context>)` |
+| A   | 4. Check                | Wait at least 1 second. A's handler is NOT called with the context broadcast in step 3. |
+
+- `ACNoSelfDelivery` ![3.1+](https://img.shields.io/badge/FDC3-3.1+-purple): Perform above test.
