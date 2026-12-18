@@ -230,7 +230,7 @@ The `intentResultRequest` payload includes an optional `metadata` field of type 
 If the intent handler does not produce a valid result, the agent-proxy MUST send an `intentResultRequest` with an `IntentResultRequestErrorPayload` in place of the result. Its `error` field carries a [`ResultError`](../ref/Errors#resulterror) value:
 
 - `IntentHandlerRejected` when the intent handler throws an error or returns a promise that rejects.
-- `NoResultReturned` when the intent handler returns something other than a promise or void.
+- `NoResultReturned` when the intent handler returns something other than a promise or void, or returns a promise that resolves to something other than void, a `Context` or a `Channel`.
 
 The Desktop Agent MUST forward the error to the raising app in the `error` field of the `raiseIntentResultResponse`, and the raising app's agent-proxy MUST reject the promises returned by `IntentResolution.getResult()` and `IntentResolution.getResultMetadata()` with it. The Desktop Agent still responds to the resolving app with an `intentResultResponse`:
 

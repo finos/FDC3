@@ -117,6 +117,10 @@ export class DefaultIntentListener extends AbstractListener<IntentHandler, AddIn
     }
 
     const { result, appMetadata } = unwrapIntentResult(raw);
+    if (result && typeof (result as { type?: unknown }).type !== 'string') {
+      Logger.error(`Intent handler for ${this.intent} resolved to something other than a context or channel`, result);
+      return this.sendIntentResult(m, { error: ResultError.NoResultReturned });
+    }
     return this.sendIntentResult(m, {
       intentResult: convertIntentResult(result),
       ...(appMetadata !== undefined && { metadata: appMetadata }),

@@ -110,16 +110,16 @@ Feature: Intent Listeners
     When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
     And messaging receives "{intentMessageOne}"
     Then messaging will have posts
-      | type                | payload.error | payload.intentResult.context |
-      | intentResultRequest | {empty}       | 42                           |
+      | type                | payload.error    | payload.intentResult | matches_type        |
+      | intentResultRequest | NoResultReturned | {empty}              | intentResultRequest |
 
   Scenario: Intent Listeners Send A Promise Resolving To An Object Without A Type As A Context
     Given "resultHandler" resolves to '{"name":"no type"}'
     When I call "{api1}" with "addIntentListener" using arguments "BuyStock" and "{resultHandler}"
     And messaging receives "{intentMessageOne}"
     Then messaging will have posts
-      | type                | payload.error | payload.intentResult.context.name |
-      | intentResultRequest | {empty}       | no type                           |
+      | type                | payload.error    | payload.intentResult | matches_type        |
+      | intentResultRequest | NoResultReturned | {empty}              | intentResultRequest |
 
   Scenario: Intent Listeners Do Not Raise An Unhandled Rejection When Sending The Result Fails
     Given "resultHandler" returns a void promise
