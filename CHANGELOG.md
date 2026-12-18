@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * Disabled the `actions/setup-node` package manager cache in the Publish To NPM workflow, so a shared GitHub Actions cache cannot be restored into jobs that build and publish release artifacts.
 * Set `persist-credentials: false` on `actions/checkout` steps in the GitHub workflows, so the `GITHUB_TOKEN` is not left in `.git/config` for later steps.
 * Replaced the regular expression in the conformance URL replacement script with a literal string replacement, removing an unescaped-hostname pattern flagged by code scanning.
+* Stopped the FDC3 Workbench flagging Desktop Agents that report FDC3 3.0 as a version mismatch; its 2.0+ mode now accepts any 2.x or 3.x version. ([#2287](https://github.com/finos/FDC3/issues/2287))
 
 ## [npm v3.0.1](https://github.com/finos/FDC3/compare/v3.0..v3.0.1) - 2026-12-09
 

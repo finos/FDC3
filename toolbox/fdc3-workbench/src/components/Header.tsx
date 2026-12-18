@@ -7,6 +7,12 @@ import React, { useEffect, useState } from 'react';
 import { AppBar, Toolbar, Tooltip, Typography, Box } from '@mui/material';
 import WarningIcon from '@mui/icons-material/Warning';
 import { getWorkbenchAgent, ImplementationMetadata } from '../utility/Fdc3Api.js';
+import {
+  isVersionSupportedByMode,
+  modeForReportedVersion,
+  modeLabel,
+  WORKBENCH_MODES,
+} from '../utility/fdc3Version.js';
 
 declare global {
   interface Window {
@@ -78,8 +84,8 @@ export const Header = (props: { fdc3Available: boolean }) => {
   const params = new URLSearchParams(window.location.search);
   const paramVersion = params.get('fdc3Version')?.replace(/\/$/, '') || '';
   const [chosenVersion, setChosenVersion] = useState<string>('2.0');
-  const warningText = `Your FDC3 version (${appInfo?.fdc3Version}) doesn't match the version of the FDC3 Workbench you are using (${chosenVersion})`;
-  const supportedVersion = ['2.0', '1.2'];
+  const warningText = `Your FDC3 version (${appInfo?.fdc3Version}) doesn't match the version of the FDC3 Workbench you are using (${modeLabel(chosenVersion)})`;
+  const supportedVersion = WORKBENCH_MODES;
 
   useEffect(() => {
     if (props.fdc3Available) {
@@ -114,12 +120,8 @@ export const Header = (props: { fdc3Available: boolean }) => {
 
         if (paramVersion) {
           setChosenVersion(paramVersion);
-        } else if (implInfo?.fdc3Version && (implInfo.fdc3Version == '2.1' || implInfo.fdc3Version == '2.2')) {
-          setChosenVersion('2.0');
-        } else if (implInfo?.fdc3Version && supportedVersion.includes(implInfo.fdc3Version)) {
-          setChosenVersion(implInfo.fdc3Version);
         } else {
-          setChosenVersion('2.0');
+          setChosenVersion(modeForReportedVersion(implInfo?.fdc3Version));
         }
 
         window.fdc3Version = chosenVersion;
@@ -144,7 +146,7 @@ export const Header = (props: { fdc3Available: boolean }) => {
                 <span key={index}>
                   {ver === chosenVersion ? (
                     <span>
-                      <b>{ver == '2.0' ? '2.0+' : ver}</b>
+                      <b>{modeLabel(ver)}</b>
                     </span>
                   ) : (
                     <Box
@@ -158,7 +160,7 @@ export const Header = (props: { fdc3Available: boolean }) => {
                       }}
                       href={`?fdc3Version=${ver}`}
                     >
-                      {ver == '2.0' ? '2.0+' : ver}
+                      {modeLabel(ver)}
                     </Box>
                   )}
                   {supportedVersion.length - 1 !== index && <span> | </span>}
@@ -173,8 +175,7 @@ export const Header = (props: { fdc3Available: boolean }) => {
                 <tr>
                   <th scope="row">FDC3 Version</th>
                   {appInfo?.fdc3Version ? (
-                    chosenVersion === appInfo.fdc3Version ||
-                    (chosenVersion === '2.0' && (appInfo.fdc3Version === '2.1' || appInfo.fdc3Version === '2.2')) ? (
+                    isVersionSupportedByMode(chosenVersion, appInfo.fdc3Version) ? (
                       <td>{appInfo.fdc3Version}</td>
                     ) : (
                       <Box component="td" sx={classes.warningText}>
