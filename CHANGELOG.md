@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Deprecated
 
 ### Fixed
+* Made the quicktype type generation in `fdc3-schema` deterministic across platforms by sorting the schema files it reads, so `BrowserTypes` and `BridgingTypes` are no longer generated in a different order on Windows and Linux. ([#2412](https://github.com/finos/FDC3/issues/2412))
 * Scoped the `id-token: write` and `packages: write` permissions in the Publish To NPM workflow to the jobs that publish, instead of granting them to the whole workflow.
 * Made the URL allow-list helpers in the `fdc3-security` tests compare origins rather than use prefix matching.
 * Disabled the `actions/setup-node` package manager cache in the Publish To NPM workflow, so a shared GitHub Actions cache cannot be restored into jobs that build and publish release artifacts.

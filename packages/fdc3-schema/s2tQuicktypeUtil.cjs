@@ -50,7 +50,13 @@ while (inputIndex < inputs.length) {
     //add individual files with -S as additional schema files used in references (rather than ones that need a top-level output)
     additionalSchemaFiles = addAPath(path.join(inputs[inputIndex]), allPaths, additionalSchemaFiles, '-S');
   } else {
-    fs.readdirSync(inputs[inputIndex], { withFileTypes: true }).forEach(file => {
+    // readdirSync order is filesystem dependent (NTFS is case-insensitive, Linux filesystems are not), which made the
+    // generated types come out in a different order per platform. Sort by plain code-unit comparison so the output is
+    // identical everywhere (localeCompare is deliberately avoided as it depends on the locale).
+    const entries = fs
+      .readdirSync(inputs[inputIndex], { withFileTypes: true })
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    entries.forEach(file => {
       if (file.isDirectory()) {
         inputs.push(path.join(inputs[inputIndex], file.name));
       } else if (file.name.endsWith('.schema.json')) {
