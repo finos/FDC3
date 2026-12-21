@@ -42,14 +42,14 @@
     "cross-env": "^10.1.0",
     "del-cli": "8.0.1",
     "fs-extra": "^11.4.1",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.6.0",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "replace-in-files-cli": "4.0.0",
     "replace-json-property": "1.9.0",
     "redocusaurus": "^2.2.1",
-    "rimraf": "6.1.4"
+    "rimraf": "6.1.5"
   },
   "overrides": {
     "@mermaid-js/layout-elk": "^0.2.3",
