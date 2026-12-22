@@ -147,4 +147,37 @@ export default async () =>
         control.markAppOpened(RaiseIntentFailTargetedAppResolve4);
       }
     }).timeout(constants.NoListenerTimeout + 1000);
+
+    // The test app's own AppD record lists ConformanceListener (fdc3.nothing) and does not opt in via
+    // interop.selfDelivery. Requiring an existing instance stops the DA launching another test app instance,
+    // so the raising instance is the only candidate and must be excluded.
+    const noSelfResolveTests: [string, () => Promise<unknown>][] = [
+      [
+        '(RaiseIntentNoSelfResolve) Should fail to raise intent ConformanceListener without a target app, requiring an existing instance, when only the raising instance listens for it and throw TargetInstanceUnavailable error',
+        () => fdc3.raiseIntent('ConformanceListener', { type: 'fdc3.nothing' }, undefined, false),
+      ],
+      [
+        '(RaiseIntentForContextNoSelfResolve) Should fail to raise intent for context fdc3.nothing without a target app, requiring an existing instance, when only the raising instance listens for it and throw TargetInstanceUnavailable error',
+        () => fdc3.raiseIntentForContext({ type: 'fdc3.nothing' }, undefined, false),
+      ],
+    ];
+    noSelfResolveTests.forEach(([title, raise]) => {
+      it(title, async () => {
+        let intentReceived = false;
+        const listener = await fdc3.addIntentListener('ConformanceListener', () => {
+          intentReceived = true;
+        });
+        try {
+          await raise();
+          assert.fail('Expected the raised intent to be rejected with an error but no error was thrown');
+        } catch (ex) {
+          expect(ex, raiseIntentDocs).to.have.property('message', ResolveError.TargetInstanceUnavailable);
+        } finally {
+          await listener.unsubscribe();
+        }
+        expect(intentReceived, `The intent was delivered back to the raising instance${raiseIntentDocs}`).to.equal(
+          false
+        );
+      });
+    });
   });

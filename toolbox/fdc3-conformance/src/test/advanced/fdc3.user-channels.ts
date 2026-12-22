@@ -689,5 +689,29 @@ export default async () => {
         errorMessage
       );
     });
+
+    const UCNoSelfDelivery =
+      '(UCNoSelfDelivery) Should not receive context that app A broadcasts to the user channel it has joined';
+    it(UCNoSelfDelivery, async () => {
+      const errorMessage = `\r\nSteps to reproduce:\r\n- App A joins channel 1\r\n- App A adds a context listener for a test-specific context type\r\n- App A broadcasts context of that type\r\n- App A should not receive its own broadcast${documentation}`;
+
+      const channel = await cc.getNonGlobalUserChannel();
+      await cc.joinChannel(channel);
+      // A unique id distinguishes this broadcast from any left on the channel by an earlier run
+      const ownContext: Context = { type: 'conformance.selfDelivery', id: { key: cc.getRandomId() } };
+      let receivedOwnContext = false;
+      const listener = await fdc3.addContextListener(ownContext.type, context => {
+        if (context.id?.key === ownContext.id?.key) {
+          receivedOwnContext = true;
+        }
+      });
+      try {
+        await fdc3.broadcast(ownContext);
+        await wait(constants.ShortWait);
+        expect(receivedOwnContext, `Own broadcast was delivered back to app A${errorMessage}`).to.equal(false);
+      } finally {
+        listener.unsubscribe();
+      }
+    });
   });
 };

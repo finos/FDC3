@@ -8,7 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* Added an `interop.selfDelivery` field to AppD records, allowing an application to opt in to receiving its own broadcasts on User Channels (by context type) and App Channels (by channel id), and to having its own instance considered when resolving intents it raises without a target app (by intent name). Each property takes `true` for all, or an array listing the items to opt in to. By default, a Desktop Agent does not deliver an application's own broadcasts back to it, and does not resolve an intent raised without a target app to the instance that raised it; other instances of the same application remain eligible, and raises that target a specific application or instance are unaffected. Private Channels are not affected. Implemented in the reference Desktop Agent (`fdc3-web-impl`) and documented in the API spec, `broadcast`, `Channel`, `raiseIntent`/`raiseIntentForContext` and App Directory overview. ([#1751](https://github.com/finos/FDC3/issues/1751), [#1860](https://github.com/finos/FDC3/issues/1860))
+* Added conformance tests `UCNoSelfDelivery`, `ACNoSelfDelivery`, `RaiseIntentNoSelfResolve` and `RaiseIntentForContextNoSelfResolve`, confirming that a Desktop Agent does not deliver an application's own broadcasts back to it and does not resolve an untargeted intent to the instance that raised it. ([#1751](https://github.com/finos/FDC3/issues/1751), [#1860](https://github.com/finos/FDC3/issues/1860))
+
 ### Changed
+
+* Added a MUST requirement that an intent raised via `raiseIntent` or `raiseIntentForContext` without a target app is not resolved to the raising instance unless its application has opted in via `interop.selfDelivery`. If no other app can resolve the intent, the raise is rejected with `NoAppsFound` (or `TargetInstanceUnavailable` when `newInstance` is `false`). ([#1860](https://github.com/finos/FDC3/issues/1860))
+* Upgraded the requirement that context broadcast by an application on a channel is not delivered back to that same application from SHOULD to MUST, as applications can now opt in to receiving their own broadcasts via `interop.selfDelivery`. ([#1751](https://github.com/finos/FDC3/issues/1751))
 
 ### Removed
 
@@ -20,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * Disabled the `actions/setup-node` package manager cache in the Publish To NPM workflow, so a shared GitHub Actions cache cannot be restored into jobs that build and publish release artifacts.
 * Set `persist-credentials: false` on `actions/checkout` steps in the GitHub workflows, so the `GITHUB_TOKEN` is not left in `.git/config` for later steps.
 * Replaced the regular expression in the conformance URL replacement script with a literal string replacement, removing an unescaped-hostname pattern flagged by code scanning.
+* Fixed the reference Desktop Agent (`fdc3-web-impl`) resolving an intent raised without a target app back to the raising instance, including via a pending intent when a new instance of the raising app is launched. ([#1860](https://github.com/finos/FDC3/issues/1860))
 
 ## [npm v3.0.1](https://github.com/finos/FDC3/compare/v3.0..v3.0.1) - 2026-12-09
 

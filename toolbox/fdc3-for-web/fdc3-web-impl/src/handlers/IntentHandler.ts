@@ -1,6 +1,7 @@
 import { MessageHandler } from '../BasicFDC3Server.js';
 import { AppRegistration, InstanceID, ServerContext, State } from '../ServerContext.js';
 import { Directory, DirectoryIntent } from '../directory/DirectoryInterface.js';
+import { allowsSelfDelivery } from '../directory/BasicDirectory.js';
 import { Context } from '@finos/fdc3-context';
 import { AppIntent, ResolveError, AppIdentifier, AppProvidableContextMetadata } from '@finos/fdc3-standard';
 import {
@@ -111,12 +112,21 @@ class PendingIntent {
   appId: AppIdentifier;
   sc: ServerContext<AppRegistration>;
   ih: IntentHandler;
+  /** An instance that may not accept this intent (the raising instance, unless it opted in via selfDelivery) */
+  excludedInstanceId?: string;
 
-  constructor(r: IntentRequest, sc: ServerContext<AppRegistration>, ih: IntentHandler, appId: AppIdentifier) {
+  constructor(
+    r: IntentRequest,
+    sc: ServerContext<AppRegistration>,
+    ih: IntentHandler,
+    appId: AppIdentifier,
+    excludedInstanceId?: string
+  ) {
     this.r = r;
     this.appId = appId;
     this.sc = sc;
     this.ih = ih;
+    this.excludedInstanceId = excludedInstanceId;
 
     // handle the timeout
     setTimeout(() => {
@@ -132,7 +142,8 @@ class PendingIntent {
       arg0.appId == this.appId.appId &&
       arg0.intentName == this.r.intent &&
       (arg0.contextTypes == undefined || arg0.contextTypes.includes(this.r.context.type)) &&
-      (arg0.instanceId == this.appId.instanceId || this.appId.instanceId == undefined)
+      (arg0.instanceId == this.appId.instanceId || this.appId.instanceId == undefined) &&
+      arg0.instanceId != this.excludedInstanceId
     ) {
       this.complete = true;
       this.ih.pendingIntents.delete(this);
@@ -316,10 +327,11 @@ export class IntentHandler implements MessageHandler {
   async startWithPendingIntent(
     arg0: IntentRequest,
     sc: ServerContext<AppRegistration>,
-    target: AppIdentifier
+    target: AppIdentifier,
+    excludedInstanceId?: string
   ): Promise<void> {
     // app exists but needs starting
-    const pi = new PendingIntent(arg0, sc, this, target);
+    const pi = new PendingIntent(arg0, sc, this, target, excludedInstanceId);
     this.pendingIntents.add(pi);
     sc.open(target.appId, arg0.from).then(() => {
       return undefined;
@@ -506,29 +518,42 @@ export class IntentHandler implements MessageHandler {
 
     const allIntents = this.directory.retrieveAllIntents();
 
-    const appIntents: AppIntent[] = uniqueIntentNames.map(i => {
-      const directoryAppsWithIntent = matchingIntents.filter(mi => mi.intentName == i).map(mi => mi.appId);
-      const runningDirectoryApps = connectedApps.filter(ca => directoryAppsWithIntent.includes(ca.appId));
-      const appRegistrations = matchingRegistrations
-        .filter(registration => registration.intentName === i) // filter registrations for the current intent
-        .map(listener => ({ appId: listener.appId, instanceId: listener.instanceId, state: State.Connected }))
-        .filter(appRegistration => allIntents.every(intent => intent.appId !== appRegistration.appId)); // filter out apps that have intents registered in the directory
+    // Unless the raising app opted in via interop.selfDelivery in its AppD record, its
+    // own instance is not considered when resolving an untargeted intent that it raised.
+    // Other instances of the same app remain eligible. Targeted raises are unaffected.
+    const raiser = arg0[0].from;
+    const raiserApp = this.directory.retrieveAppsById(raiser.appId)[0];
 
-      const runningApps: AppRegistration[] = [...runningDirectoryApps, ...appRegistrations];
+    const appIntents: AppIntent[] = uniqueIntentNames
+      .map(i => {
+        const directoryAppsWithIntent = matchingIntents.filter(mi => mi.intentName == i).map(mi => mi.appId);
+        const runningDirectoryApps = connectedApps.filter(ca => directoryAppsWithIntent.includes(ca.appId));
+        const appRegistrations = matchingRegistrations
+          .filter(registration => registration.intentName === i) // filter registrations for the current intent
+          .map(listener => ({ appId: listener.appId, instanceId: listener.instanceId, state: State.Connected }))
+          .filter(appRegistration => allIntents.every(intent => intent.appId !== appRegistration.appId)); // filter out apps that have intents registered in the directory
 
-      return {
-        intent: {
-          name: i,
-          displayName: i,
-        },
-        apps: [
-          ...runningApps,
-          ...directoryAppsWithIntent.map(d => {
-            return { appId: d };
-          }),
-        ],
-      };
-    });
+        const selfDelivery = allowsSelfDelivery(raiserApp, 'intents', i);
+        const runningApps: AppRegistration[] = [...runningDirectoryApps, ...appRegistrations].filter(
+          app => selfDelivery || app.instanceId !== raiser.instanceId
+        );
+
+        return {
+          intent: {
+            name: i,
+            displayName: i,
+          },
+          apps: [
+            ...runningApps,
+            ...directoryAppsWithIntent.map(d => {
+              return { appId: d };
+            }),
+          ],
+        };
+      })
+      // Drop any intent left with no resolvers (e.g. because the only handler was the
+      // raising instance), so the caller receives NoAppsFound rather than an empty resolution.
+      .filter(appIntent => appIntent.apps.length > 0);
 
     const narrowedAppIntents = await this.narrowIntents(arg0[0].from, appIntents, arg0[0].context, sc);
 
@@ -547,10 +572,13 @@ export class IntentHandler implements MessageHandler {
         };
         const newInstance = arg0[0].newInstance;
         const runningInstance = theAppIntent.apps.find(a => a.instanceId);
+        // If a new instance of the raising app is launched, the raising instance must not accept the
+        // pending intent itself (unless it opted in for this intent)
+        const excludedInstanceId = allowsSelfDelivery(raiserApp, 'intents', ir.intent) ? undefined : raiser.instanceId;
 
         if (newInstance === true) {
           // Caller requested a new instance - always launch one, even if instances are running
-          return this.startWithPendingIntent(ir, sc, { appId: theAppIntent.apps[0].appId });
+          return this.startWithPendingIntent(ir, sc, { appId: theAppIntent.apps[0].appId }, excludedInstanceId);
         } else if (newInstance === false) {
           // Caller requires an existing instance - never launch a new one
           if (runningInstance && isFullAppIdentifier(runningInstance)) {
@@ -570,7 +598,7 @@ export class IntentHandler implements MessageHandler {
           // app is running
           return forwardRequest(ir, theAppIntent.apps[0], sc, this);
         } else if (instanceCount == 0) {
-          return this.startWithPendingIntent(ir, sc, theAppIntent.apps[0]);
+          return this.startWithPendingIntent(ir, sc, theAppIntent.apps[0], excludedInstanceId);
         }
       }
     }

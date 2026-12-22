@@ -125,3 +125,16 @@ As the method of setting the user channel is user interactive, it is either diff
 - `UCArrayContextListeners1` ![3.0+](https://img.shields.io/badge/FDC3-3.0+-purple): Perform above test to verify array filtering works correctly.
 - `UCArrayNullContext1` ![3.0+](https://img.shields.io/badge/FDC3-3.0+-purple): Call `addContextListener(["fdc3.instrument", null],handler)` and verify that the returned promise rejects with `ChannelError.InvalidArguments` because arrays may contain only strings.
 - `UCArrayEmptyContext1` ![3.0+](https://img.shields.io/badge/FDC3-3.0+-purple): Call `addContextListener([],handler)` and verify that the returned promise rejects with `ChannelError.InvalidArguments` because arrays must contain at least one context type.
+
+## No Self Delivery
+
+A Desktop Agent MUST NOT deliver context broadcast by an application back to that same application, unless it has opted in via the `interop.selfDelivery` field of its AppD record. A's AppD record must not set `interop.selfDelivery`.
+
+| App | Step                  | Details                                                                          |
+|-----|-----------------------|----------------------------------------------------------------------------------|
+| A   | 1. joinUserChannel    | A joins the first available (non-global) user channel, via the same process as in the Basic Broadcast test. |
+| A   | 2. addContextListener | A adds a context listener for a test-specific context type, using `addContextListener("<testContextType>",handler)`. |
+| A   | 3. Broadcast          | A broadcasts a context of that type with a unique `id` using `fdc3.broadcast(<context>)`. |
+| A   | 4. Check              | Wait at least 1 second. A's handler is NOT called with the context broadcast in step 3. |
+
+- `UCNoSelfDelivery` ![3.1+](https://img.shields.io/badge/FDC3-3.1+-purple): Perform above test.
