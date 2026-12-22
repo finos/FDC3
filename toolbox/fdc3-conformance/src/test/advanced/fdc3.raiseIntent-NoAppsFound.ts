@@ -173,7 +173,7 @@ export default async () =>
         } catch (ex) {
           expect(ex, raiseIntentDocs).to.have.property('message', ResolveError.TargetInstanceUnavailable);
         } finally {
-          listener.unsubscribe();
+          await listener.unsubscribe();
         }
         expect(intentReceived, `The intent was delivered back to the raising instance${raiseIntentDocs}`).to.equal(
           false
