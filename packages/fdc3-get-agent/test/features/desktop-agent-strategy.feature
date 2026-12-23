@@ -140,6 +140,22 @@ Scenario: Connecting but identity validation times out
     And captured console warn output should contain "adaptor iframe"
     And captured console warn output should contain "loaded but did not complete a handshake"
 
+  Scenario: Adaptor URL recovered from SessionStorage that fails to complete a handshake rejects with AgentNotFound
+  The Web Connection Protocol requires that a failure to connect using persisted connection data (e.g. after a
+  navigation or refresh) rejects with AgentNotFound, rather than the ErrorOnConnect used when an adaptor iframe
+  that was discovered during this connection attempt fails. The failure should still be logged at warn level.
+
+    Given console output is captured
+    And SessionStorage contains instanceUuid "some-instance-uuid", appId "cucumber-app" with identityUrl "https://dummyOrigin.test/path", agentType "PROXY_URL" and agentUrl "http://localhost:8080/static/da/unresponsive-embed.html"
+    And we wait for a period of "200" ms
+    And I call getAgent for a promise result with the following options as "theAPIPromise"
+      | dontSetWindowFdc3 | timeoutMs | intentResolver | channelSelector |
+      | true              |      1500 | false          | false           |
+    Then I wait for job "theAPIPromise"
+    And "{result}" is an error with message "AgentNotFound"
+    And captured console warn output should contain "adaptor iframe"
+    And captured console warn output should contain "loaded but did not complete a handshake"
+
   Scenario: Desktop Agent Preload (injected after the getAgent call with no event)
     In this scenario, window.fdc3 is set by the electron container and returned by getAgent
 

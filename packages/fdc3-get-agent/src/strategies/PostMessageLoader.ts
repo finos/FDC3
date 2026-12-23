@@ -84,7 +84,7 @@ export class PostMessageLoader implements Loader {
       //WCP1Hello and - separately - for the wait on an adaptor iframe to load
       //and complete a handshake, per the Web Connection Protocol:
       //https://fdc3.finos.org/docs/api/specs/webConnectionProtocol#12-desktop-agent-discovery
-      const restartTimeout = (error: AgentError, describeFailure: () => string) => {
+      const restartTimeout = (error: AgentError, warn: boolean, describeFailure: () => string) => {
         if (this.timeout) {
           clearTimeout(this.timeout);
         }
@@ -96,7 +96,7 @@ export class PostMessageLoader implements Loader {
           //CORS/CSP/X-Frame-Options block) worth surfacing without needing to
           //dig through the network panel - see
           //https://github.com/finos/FDC3/issues/1733
-          if (error === AgentError.ErrorOnConnect) {
+          if (warn) {
             Logger.warn(message);
           } else {
             Logger.debug(message);
@@ -110,7 +110,11 @@ export class PostMessageLoader implements Loader {
         }, timeoutMs);
       };
 
-      restartTimeout(AgentError.AgentNotFound, () => `timeout (${timeoutMs} ms) waiting for a response to WCP1Hello`);
+      restartTimeout(
+        AgentError.AgentNotFound,
+        false,
+        () => `timeout (${timeoutMs} ms) waiting for a response to WCP1Hello`
+      );
 
       this.helloHandler = new HelloHandler(options, this.connectionAttemptUuid);
 
@@ -118,9 +122,15 @@ export class PostMessageLoader implements Loader {
         //A WCP2LoadUrl response means we're moving on to loading an adaptor
         //iframe - this is a distinct phase of connection with its own timeout
         //and, if it fails, a more specific error (ErrorOnConnect) than a
-        //plain AgentNotFound.
+        //plain AgentNotFound. The exception is an adaptor URL persisted from a
+        //previous connection (e.g. before a navigation or refresh), where the
+        //Web Connection Protocol requires AgentNotFound on failure:
+        //https://fdc3.finos.org/docs/api/specs/webConnectionProtocol#11-check-for-a-possible-navigation-or-refresh-event
         onAdaptorLoadRequested: url => {
-          restartTimeout(AgentError.ErrorOnConnect, () =>
+          //reset in case a previous adaptor iframe (now replaced) had loaded
+          this.adaptorFrameLoaded = false;
+          const error = this.previousUrl ? AgentError.AgentNotFound : AgentError.ErrorOnConnect;
+          restartTimeout(error, true, () =>
             this.adaptorFrameLoaded
               ? `Desktop Agent adaptor iframe (url: ${url}) loaded but did not complete a handshake within ${timeoutMs} ms`
               : `Desktop Agent adaptor iframe (url: ${url}) did not finish loading within ${timeoutMs} ms`

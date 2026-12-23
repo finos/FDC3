@@ -108,15 +108,6 @@ export class HelloHandler {
       }
     });
 
-    //Note: browsers will not always fire this event for failures such as a
-    //response blocked by CORS/CSP/X-Frame-Options restrictions (those often
-    //still fire 'load'), but it does help surface outright network failures
-    //(e.g. DNS or connection errors) that would otherwise only be visible in
-    //the browser's network panel.
-    iframe.addEventListener('error', () => {
-      Logger.warn(`HelloHandler: Desktop Agent adaptor iframe (url: ${url}) failed to load`);
-    });
-
     iframe.setAttribute('src', url);
     iframe.setAttribute('id', IFRAME_ID);
     iframe.setAttribute('name', 'FDC3 Communications');
