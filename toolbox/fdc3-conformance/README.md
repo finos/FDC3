@@ -40,9 +40,9 @@ You can either run the hosted conformance tests on the FDC3 Website, or run them
 
 #### Running From fdc3.finos.org
 
-You can run the FDC3 conformance tests straight from the FDC3 website.  If you have a Desktop Agent supporting the [AppD v2 standard](https://fdc3.finos.org/docs/app-directory/spec), you can run the tests from the following URL:
+You can run the FDC3 conformance tests straight from the FDC3 website.  If you have a Desktop Agent supporting the [AppD v2 standard](https://fdc3.finos.org/docs/app-directory/spec), then navigate to this URL and select the AppD record for the version of conformance you want to run:
 
- - [https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.v2.json](https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.v2.json)
+ - [Conformance Tests Versions](https://fdc3.finos.org/docs/api/conformance/Conformance-Overview#running-the-conformance-tests)
 
 #### Local Installation
 
@@ -70,10 +70,23 @@ npm run dev
 
 4.  **Set Up Your Desktop Agent**
 
-You will need to set up your desktop agent so that it has an _App Directory containing all the conformance apps_.   
-This step is vendor-dependent, but examples of `AppD` records can be found in `/toolbox/fdc3-for-web/demo/static/da/local-conformance.v2.json`.
+Point the Desktop Agent at the local App Directory served with the suite:
 
-### Running The Tests
+`http://localhost:3001/directories/localhost-conformance.json`
+
+That file is `static/directories/localhost-conformance.json`. Its application URLs all use `http://localhost:3001`.
+
+#### Running From The npm Package
+
+`@finos/fdc3-conformance` ships the built site and a server. From any machine with Node.js 22 or newer:
+
+```sh
+npx @finos/fdc3-conformance
+```
+
+The command serves `dist/` on port 3001 (override with `PORT`) and prints the local App Directory URL. Copy that `dist/` directory onto any static host when you want the same HTML and JavaScript on a website. `dist/directories/website-conformance.json` is the App Directory whose URLs point at `https://fdc3.finos.org`.
+
+### Using The Tests
 
 Once you have configured your desktop agent correctly, open the conformance app and select the tests you wish to run:
 
@@ -86,6 +99,35 @@ The tests run and produce an output in the window.  Failure are shown with a sta
 Successful runs look something like this:
 
 <img src="static/running.png" alt="Success" width="400px" />
+
+### Running In CI
+
+The automated (non-manual) conformance pack can be run against the FDC3 for Web
+reference Desktop Agent with Playwright. Build the workspaces, install Chromium,
+and run the CI script from the repository root:
+
+```sh
+npm run build
+npx playwright install chromium
+npm run test:ci --workspace @finos/fdc3-conformance
+```
+
+Playwright starts the conformance app and reference Desktop Agent, launches the
+runner inside the Desktop Agent, and fails when any automated conformance test
+fails. Tests that require a human to use the intent resolver or channel selector
+remain excluded from this pack.
+
+The separate **Automated Conformance** workflow runs on pull requests and pushes
+to `main` that change the conformance, web-implementation, or agent-proxy source
+directories, or the conformance harness and workflow itself. Unrelated pull
+requests still run the ordinary tests and coverage without this browser pack.
+Once the workflow is on the default branch, maintainers can also use
+**Run workflow** in GitHub Actions, or call
+`.github/workflows/conformance.yml` from another workflow with `workflow_call`.
+Manual and reusable runs do not depend on the path filters. Reports and failure
+traces are retained as workflow artifacts for seven days. Since path-filtered
+workflows do not run on every pull request, this check should not be required
+unconditionally by branch protection.
 
 ### Joining The Conformance Program
 
@@ -100,4 +142,3 @@ Once you have followed these steps, you will be allowed to display the FDC3 Comp
 ### Which Desktop Agents Are Conformant?
 
 We publish the details of conformant desktop agents on the [FDC3 Home Page](https://fdc3.finos.org#conformance).  Please check there to find out who FINOS has certified! 
-

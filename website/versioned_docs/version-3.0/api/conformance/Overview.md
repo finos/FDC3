@@ -32,7 +32,7 @@ A ready-to-run build of the conformance test runner is hosted on the FDC3 websit
 
 A snapshot is hosted for each released version of the Standard, plus a `next` snapshot that tracks the current, in-development version. Each snapshot's runner UI displays the FDC3 version it targets so you can confirm which version you are testing against.
 
-Each snapshot is served from a versioned path of the form `https://fdc3.finos.org/toolbox/<version>/fdc3-conformance/`, with the exception of the `next` snapshot which is served from `https://fdc3.finos.org/toolbox/fdc3-conformance/`.
+Each snapshot is served from a versioned path of the form `/toolbox/<version>/fdc3-conformance/`, with the exception of the `next` snapshot which is served from `/toolbox/fdc3-conformance/`.
 
 The App Directory for each snapshot is the `website-conformance.json` file within that snapshot's `directories` folder. The application URLs it contains are rewritten to point at the correct snapshot path when the version is created (this is done for the `next` snapshot by the `replace-conformance-urls` step in the website build).
 
@@ -40,6 +40,6 @@ The App Directory for each snapshot is the `website-conformance.json` file withi
 
 | Version | Conformance runner | App Directory (AppD) |
 | --- | --- | --- |
-| `next` | [https://fdc3.finos.org/toolbox/fdc3-conformance/](https://fdc3.finos.org/toolbox/fdc3-conformance/apps/app/index.html) | [https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.json](https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.json) |
-| `3.0` | [https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/](https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/apps/app/index.html) | [https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/directories/website-conformance.json](https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/directories/website-conformance.json) |
-| `2.2` | _To be added._ | _To be added._ |
+| `next` | [/toolbox/fdc3-conformance/](pathname:///toolbox/fdc3-conformance/apps/app/index.html) | [/toolbox/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/fdc3-conformance/directories/website-conformance.json) |
+| `3.0` | [/toolbox/3.0/fdc3-conformance/](pathname:///toolbox/3.0/fdc3-conformance/apps/app/index.html) | [/toolbox/3.0/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/3.0/fdc3-conformance/directories/website-conformance.json) |
+| `2.2` | [/toolbox/2.2/fdc3-conformance/](pathname:///toolbox/2.2/fdc3-conformance/apps/app/index.html) | [/toolbox/2.2/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/2.2/fdc3-conformance/directories/website-conformance.json) |

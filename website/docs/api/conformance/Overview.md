@@ -24,7 +24,7 @@ There are currently 6 sections to the tests.
 - [Metadata Tests](Metadata-Tests.md)
 - [Intents Tests](Intents-Tests.md)
 
-You can find the implementation of these tests in the [FDC3 Conformance Framework](https://github.com/finos/FDC3-conformance-framework) project.
+You can find the implementation of these tests in the [FDC3 Conformance Framework](https://github.com/finos/FDC3/tree/main/toolbox/fdc3-conformance) in the FDC3 repository.
 
 ## Running the Conformance Tests
 
@@ -40,6 +40,6 @@ The App Directory for each snapshot is the `website-conformance.json` file withi
 
 | Version | Conformance runner | App Directory (AppD) |
 | --- | --- | --- |
-| `next` | [https://fdc3.finos.org/toolbox/fdc3-conformance/](https://fdc3.finos.org/toolbox/fdc3-conformance/apps/app/index.html) | [https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.json](https://fdc3.finos.org/toolbox/fdc3-conformance/directories/website-conformance.json) |
-| `3.0` | [https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/](https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/apps/app/index.html) | [https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/directories/website-conformance.json](https://fdc3.finos.org/toolbox/3.0/fdc3-conformance/directories/website-conformance.json) |
-| `2.2` | _To be added._ | _To be added._ |
+| `next` | [/toolbox/fdc3-conformance/](pathname:///toolbox/fdc3-conformance/apps/app/index.html) | [/toolbox/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/fdc3-conformance/directories/website-conformance.json) |
+| `3.0` | [/toolbox/3.0/fdc3-conformance/](pathname:///toolbox/3.0/fdc3-conformance/apps/app/index.html) | [/toolbox/3.0/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/3.0/fdc3-conformance/directories/website-conformance.json) |
+| `2.2` | [/toolbox/2.2/fdc3-conformance/](pathname:///toolbox/2.2/fdc3-conformance/apps/app/index.html) | [/toolbox/2.2/fdc3-conformance/directories/website-conformance.json](pathname:///toolbox/2.2/fdc3-conformance/directories/website-conformance.json) |

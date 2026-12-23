@@ -1,7 +1,7 @@
 {
   "name": "fdc3-for-web-reference-ui",
   "private": true,
-  "version": "3.0.0-beta.1",
+  "version": "3.0.1",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -15,15 +15,15 @@
     "@eslint/js": "^10.0.1",
     "@types/color": "^4.2.0",
     "color": "^5.0.3",
-    "eslint": "^10.10.0",
+    "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.12.0",
     "typescript": "^7.0.2",
-    "typescript-eslint": "^8.70.0",
-    "vite": "^8.2.2"
+    "typescript-eslint": "^8.71.2",
+    "vite": "^8.3.4"
   },
   "dependencies": {
-    "@finos/fdc3": "3.0.0-beta.1"
+    "@finos/fdc3": "3.0.1"
   },
   "engines": {
     "node": ">=22"
