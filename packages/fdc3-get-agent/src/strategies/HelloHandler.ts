@@ -7,6 +7,21 @@ const { isWebConnectionProtocol2LoadURL, isWebConnectionProtocol3Handshake } = B
 type WebConnectionProtocolMessage = BrowserTypesCore.WebConnectionProtocolMessage;
 type WebConnectionProtocol1Hello = BrowserTypesCore.WebConnectionProtocol1Hello;
 
+/** Callbacks used to notify a caller of significant events while connecting
+ *  to a Desktop Agent Proxy, so that it can react to them - e.g. by applying
+ *  a new timeout once an adaptor iframe is being loaded, as the Web
+ *  Connection Protocol requires a separate timeout for that phase of the
+ *  connection (see https://fdc3.finos.org/docs/api/specs/webConnectionProtocol#12-desktop-agent-discovery). */
+export interface HelloHandlerCallbacks {
+  /** Called when a WCP2LoadUrl message is received, before the adaptor
+   *  iframe used to load that URL is created. */
+  onAdaptorLoadRequested?: (url: string) => void;
+  /** Called when the adaptor iframe's 'load' event fires. This only
+   *  indicates that the iframe's document loaded - not that a working
+   *  connection to a Desktop Agent within it has been established. */
+  onAdaptorFrameLoaded?: () => void;
+}
+
 export class HelloHandler {
   constructor(
     options: GetAgentParams,
@@ -67,7 +82,7 @@ export class HelloHandler {
    * Handle a request from a desktop agent that the client loads an adaptor URL
    * into an iframe instead of working with the parent window.
    */
-  openFrame(url: string) {
+  openFrame(url: string, callbacks: HelloHandlerCallbacks = {}) {
     const IFRAME_ID = 'fdc3-communications-embedded-iframe';
 
     // remove an old one if it's there
@@ -82,6 +97,7 @@ export class HelloHandler {
 
     //Wait for the iframe to load... then send it a hello message
     iframe.addEventListener('load', () => {
+      callbacks.onAdaptorFrameLoaded?.();
       if (iframe.contentWindow) {
         Logger.debug('Sending hello message to communication iframe');
         this.sendWCP1Hello(iframe.contentWindow, '*');
@@ -107,7 +123,7 @@ export class HelloHandler {
    * Resolves when a response is received.
    * @returns A Promise resolving to a set of ConnectionDetails
    */
-  listenForHelloResponses(): Promise<ConnectionDetails> {
+  listenForHelloResponses(callbacks: HelloHandlerCallbacks = {}): Promise<ConnectionDetails> {
     return new Promise<ConnectionDetails>(resolve => {
       // setup listener for message and retrieve JS URL from it
       this.helloResponseListener = (event: MessageEvent<WebConnectionProtocolMessage>) => {
@@ -124,7 +140,8 @@ export class HelloHandler {
 
           // in this case, we need to load the URL with the embedded Iframe
           const url = data.payload.iframeUrl;
-          this.openFrame(url);
+          callbacks.onAdaptorLoadRequested?.(url);
+          this.openFrame(url, callbacks);
 
           //n.b event listener remains in place to receive messages from the iframe
         } else if (isWebConnectionProtocol3Handshake(data)) {
