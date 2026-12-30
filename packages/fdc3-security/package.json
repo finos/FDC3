@@ -35,7 +35,7 @@
   "dependencies": {
     "jose": "^6.2.10",
     "json-canonicalize": "^2.0.0",
-    "ws": "^8.21.3"
+    "ws": "^8.23.2"
   },
   "peerDependencies": {
     "@finos/fdc3-agent-proxy": "3.0.1",
