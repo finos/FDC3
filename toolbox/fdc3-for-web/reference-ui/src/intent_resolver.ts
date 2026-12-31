@@ -71,6 +71,13 @@ const setup = (
       action: 'cancel',
     });
   });
+
+  // Pressing Escape closes a modal dialog without using the Cancel button
+  document.querySelector('dialog')!.oncancel = () => {
+    callback({
+      action: 'cancel',
+    });
+  };
 };
 
 function createIcon(icons: Icon[] | undefined): HTMLElement {
