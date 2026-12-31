@@ -20,6 +20,8 @@ const setup = (
   const justIntents = data.appIntents.map(({ intent }) => intent);
   const doneIntents = new Set();
 
+  intentSelect.innerHTML = '';
+
   justIntents.forEach(({ name, displayName }) => {
     if (doneIntents.has(name)) {
       return;
